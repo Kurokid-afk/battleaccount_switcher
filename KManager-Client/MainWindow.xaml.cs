@@ -212,6 +212,9 @@ namespace KManager
                 AppIdentity.AppName,
                 "WebView2Cache");
             Directory.CreateDirectory(cacheDir);
+            var marker = Path.Combine(cacheDir, "ui-preferences-v2");
+            bool upgrade = !File.Exists(marker) && Directory.Exists(
+                Path.Combine(cacheDir, "EBWebView", "Default", "Local Storage"));
 
             var wwwrootDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot");
             var indexPath = Path.Combine(wwwrootDir, "index.html");
@@ -233,17 +236,74 @@ namespace KManager
                 ShowStartupError($"WebView2 进程异常退出：{args.ProcessFailedKind}");
             };
 
+            // Avoid the .local lookup delay on every launch. Only the old UI preferences
+            // need moving. No bridge or reports are available during this step.
+            const string home = "https://kmanager-ui.invalid/index.html";
+            var core = view.CoreWebView2;
+            core.SetVirtualHostNameToFolderMapping("kmanager-ui.invalid", wwwrootDir,
+                CoreWebView2HostResourceAccessKind.DenyCors);
+            string allowed = home;
+            core.NavigationStarting += (_, e) => {
+                if (e.Uri != allowed) e.Cancel = true;
+            };
+            core.NewWindowRequested += (_, e) => e.Handled = true;
+            if (upgrade && File.Exists(Path.Combine(wwwrootDir, "preferences.html")))
+            {
+                async Task OpenPreferences(string url)
+                {
+                    allowed = url;
+                    var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    void Completed(object? _, CoreWebView2NavigationCompletedEventArgs e) =>
+                        loaded.TrySetResult(e.IsSuccess && core.Source == url);
+                    core.NavigationCompleted += Completed;
+                    try
+                    {
+                        core.Navigate(url);
+                        if (!await loaded.Task.WaitAsync(TimeSpan.FromSeconds(8)))
+                            throw new IOException("Preference page unavailable");
+                    }
+                    finally { core.NavigationCompleted -= Completed; }
+                }
+                try
+                {
+                    core.SetVirtualHostNameToFolderMapping("app.local", wwwrootDir,
+                        CoreWebView2HostResourceAccessKind.DenyCors);
+                    await OpenPreferences("http://app.local/preferences.html");
+                    var legacy = await core.ExecuteScriptAsync("""
+                        Object.entries(localStorage).filter(([k]) =>
+                            ['km_theme','kmanager_help_seen_version','kmanager_expanded_groups'].includes(k)
+                            || k.startsWith('avatar_'))
+                        """);
+                    if (legacy != "[]")
+                    {
+                        await OpenPreferences("https://kmanager-ui.invalid/preferences.html");
+                        var saved = await core.ExecuteScriptAsync($$"""
+                            (() => {
+                              const entries=JSON.parse({{System.Text.Json.JsonSerializer.Serialize(legacy)}});
+                              for(const [key,value] of entries)
+                                if(localStorage.getItem(key)===null) localStorage.setItem(key,value);
+                              return true;
+                            })()
+                            """);
+                        if (saved != "true") throw new IOException("Could not copy preferences");
+                    }
+                    File.WriteAllText(marker, "1");
+                }
+                catch (Exception) { /* Keep the old values intact, retry on a later launch. */ }
+                finally { allowed = home; }
+                if (_closed) return;
+                core.ClearVirtualHostNameToFolderMapping("app.local");
+            }
+            else if (!upgrade && !File.Exists(marker))
+            {
+                try { File.WriteAllText(marker, "1"); } catch (IOException) { }
+            }
+
             webView.NavigationCompleted += (_, args) =>
             {
                 if (!_closed && !_released && view==webView && !args.IsSuccess)
                     ShowStartupError($"KManager 界面加载失败：{args.WebErrorStatus}");
             };
-
-            // Map wwwroot to a virtual host for cleaner URLs and CORS
-            webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                "app.local",
-                wwwrootDir,
-                CoreWebView2HostResourceAccessKind.Allow);
 
             var reportFolder = Path.Combine(AppContext.BaseDirectory, "Reports");
             var storage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -257,14 +317,10 @@ namespace KManager
                 storage=Path.Combine(testApp,"private");
             if (File.Exists(Path.Combine(reportFolder,"ui","index.html")))
                 _reports = new ReportHost(webView.CoreWebView2, reportFolder, storage);
-            webView.CoreWebView2.NavigationStarting += (_, e) => {
-                if (e.Uri != "http://app.local/index.html") e.Cancel=true;
-            };
-            webView.CoreWebView2.NewWindowRequested += (_, e) => e.Handled=true;
 
             webView.CoreWebView2.AddHostObjectToScript("bridge", _bridge!);
 
-            webView.Source = new Uri("http://app.local/index.html");
+            webView.Source = new Uri(home);
             UpdateActivity();
         }
 

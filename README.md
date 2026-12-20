@@ -1,8 +1,8 @@
 # KManager · 战网账号切换与守望先锋战报
 
-Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.11`。界面截图使用模拟数据。
+Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.12`。界面截图使用模拟数据。
 
-[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.11/KManager-v2.0.1-local.11-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
+[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.12/KManager-v2.0.1-local.12-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
 
 ![账号列表与七日战绩](docs/guard-main.png)
 
@@ -13,6 +13,8 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 绿色版不含账号、分组、战网登录状态和战报授权。账号记录位于 `%LOCALAPPDATA%\KManager\Data`，战报默认位于 `%LOCALAPPDATA%\KManager\Reports`。仍在使用早期独立战报测试版的用户请保留原安装位置和测试版的 `private` 目录。升级前建议在本机备份个人数据。已过期的战网登录或第三方授权仍需重新验证。
 
 ## 界面和后台占用
+
+首次从旧版升级时，会尝试复制主题、分组展开状态、引导设置和旧版头像。之后直接加载本机页面，减少启动等待。原有设置不会被删除。
 
 顶部切换账号管理和战报中心。左侧可以直接打开上次使用的战网账号。七日概览使用常用英雄头像。切页、弹窗、战绩条和头像支持短动画，并遵循系统减少动画设置。
 
@@ -49,7 +51,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 .\scripts\prepare-reports.ps1
 npm.cmd --prefix KManager-UI ci
 npm.cmd --prefix KManager-UI run build
-dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.11
+dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.12
 ```
 
 运行 `outputs/KManager-Win/KManager.exe`。移动时保留整个目录。GitHub 的 Download ZIP 下载的是源码。

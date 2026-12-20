@@ -7,7 +7,7 @@ class Local extends ResourceLoader {
   fetch(url) {
     const u = new URL(url);
     const file=path.resolve(root, '.'+u.pathname);
-    if(u.host!=='app.local'||!file.startsWith(root+path.sep)||!file.endsWith('.js')) return null;
+    if(u.host!=='kmanager-ui.invalid'||!file.startsWith(root+path.sep)||!file.endsWith('.js')) return null;
     return Promise.resolve(fs.readFileSync(file));
   }
 }
@@ -52,7 +52,7 @@ async function run(mode) {
   vc.on('jsdomError',e=>errors.push(e.message));
   vc.on('error',(...args)=>{if(!String(args[0]).includes('Failed to load')&&!String(args[0]).includes('Core init'))errors.push(String(args[0]))});
   const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{
-    url:'http://app.local/index.html', runScripts:'dangerously',resources:new Local(),virtualConsole:vc,pretendToBeVisual:true,
+    url:'https://kmanager-ui.invalid/index.html', runScripts:'dangerously',resources:new Local(),virtualConsole:vc,pretendToBeVisual:true,
     beforeParse(w){
       // jsdom does not implement viewport scrolling or layout.
       w.scrollTo = () => {};

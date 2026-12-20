@@ -202,7 +202,7 @@ export const getBridge = () => {
   }
   // Fallback for development/preview environment outside of WebView2 container
   if (typeof window !== 'undefined') {
-    if ((window as any).chrome?.webview || window.location.hostname === 'app.local') {
+    if ((window as any).chrome?.webview || window.location.hostname === 'kmanager-ui.invalid') {
       throw new Error('Desktop bridge unavailable');
     }
     if (!(window as any).mockBridge) {

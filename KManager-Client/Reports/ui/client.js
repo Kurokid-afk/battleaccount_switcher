@@ -96,7 +96,7 @@
     }catch(e){warn(e.message)}finally{block(false)}
   }
   $('forgetAll').onclick=()=>remove(null);
-  const parentOrigin='http://app.local';
+  const parentOrigin='https://kmanager-ui.invalid';
   const send=(type,data={})=>window.parent.postMessage({type,...data},parentOrigin);
   function reportActivity(){
     const hold=[...accounts.values()].some(a=>!a.remember)||(showLogin&&!$('qrStage').hidden)||
