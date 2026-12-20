@@ -1,8 +1,22 @@
 # KManager · 战网账号切换与守望先锋战报
 
-Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.9`。界面截图使用模拟数据。
+Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.11`。界面截图使用模拟数据。
+
+[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.11/KManager-v2.0.1-local.11-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
 
 ![账号列表与七日战绩](docs/guard-main.png)
+
+## 覆盖升级
+
+从托盘退出 KManager。将完整 ZIP 解压到原 `KManager-Win` 的上一级，合并文件夹并替换同名程序文件。不要删除旧目录，也不要嵌套第二层 `KManager-Win`。
+
+绿色版不含账号、分组、战网登录状态和战报授权。账号记录位于 `%LOCALAPPDATA%\KManager\Data`，战报默认位于 `%LOCALAPPDATA%\KManager\Reports`。仍在使用早期独立战报测试版的用户请保留原安装位置和测试版的 `private` 目录。升级前建议在本机备份个人数据。已过期的战网登录或第三方授权仍需重新验证。
+
+## 界面和后台占用
+
+顶部切换账号管理和战报中心。左侧可以直接打开上次使用的战网账号。七日概览使用常用英雄头像。切页、弹窗、战绩条和头像支持短动画，并遵循系统减少动画设置。
+
+隐藏或最小化时暂停战报轮询。短时间返回可复用原窗口。持续约 60 秒后，空闲窗口会释放 WebView2 和战报子进程，再次打开时重建界面。临时授权、扫码和未完成的操作可能延迟释放。重新打开会优先加载本机账号，再刷新战报。
 
 ## 使用
 
@@ -15,7 +29,9 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 
 ### 如何识别胜负与英雄
 
-启动和手动「刷新全部」会查询所有已授权角色。战报空闲时，约每 3 分钟检查一个角色的四种模式。优先上次使用的国服账号，每四轮留一轮给其他角色。未匹配到上次使用的账号时轮询全部角色。查看对局、扫码和管理授权时暂停，后台失败后约 10 分钟重试。
+启动和手动「刷新全部」会查询所有已授权角色。窗口可见且战报空闲时，约每 3 分钟检查一个角色的四种模式。优先上次使用的国服账号，每四轮留一轮给其他角色。未匹配到上次使用的账号时轮询全部角色。查看对局、扫码和管理授权时暂停，自动查询失败后约 10 分钟重试。
+
+已授权角色通过本人的资料卡读取对局，无需公开昵称搜索。打开列表时自动加载至多八页，点击单局查看换人、时长和记分板。此查询方式参考 [Watch Overwatch 数据模型](https://github.com/kcn-judu/watch-overwatch/blob/main/docs/data-model.md)。
 
 程序优先使用逐局记录。缺少逐局字段时，它会按角色和模式对比相邻的七日战报。若明细完整、没有旧局滚出，且只新增一局，可从胜负平的变化和常用前三英雄的出场次数变化推测这一局。多局结果一致时也能推测胜负。推测有单独标记，可能遗漏不在前三的英雄，无法唯一判断的项目留空。英雄胜率不用于推测出场。
 
@@ -33,7 +49,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 .\scripts\prepare-reports.ps1
 npm.cmd --prefix KManager-UI ci
 npm.cmd --prefix KManager-UI run build
-dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.9
+dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.11
 ```
 
 运行 `outputs/KManager-Win/KManager.exe`。移动时保留整个目录。GitHub 的 Download ZIP 下载的是源码。
@@ -46,6 +62,7 @@ dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-cont
 dotnet run --project tests/PolicyChecks/PolicyChecks.csproj
 node --test tests/bridge.test.mjs
 py -3.12 -B tests/report_history.py
+.\outputs\KManager-Win\Reports\python\python.exe -B tests/own_report.py
 npm.cmd install --prefix work/ui-check --no-save jsdom@26.1.0
 node tests/ui.cjs KManager-UI/out
 ```

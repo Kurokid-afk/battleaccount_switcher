@@ -121,7 +121,7 @@ export default function App() {
     const deadline = Date.now() + 60000;
     while (!(await bridge.IsCoreReady())) {
       if (Date.now() > deadline) throw new Error('Core startup timed out');
-      await new Promise(resolve => setTimeout(resolve, 250));
+      await new Promise(resolve => setTimeout(resolve, 60));
     }
 
     if (typeof bridge.GetCoreInitializationError === 'function') {
@@ -197,9 +197,13 @@ export default function App() {
         const bridge = getBridge();
         await waitForCoreReady(bridge);
         await loadData(bridge);
-        try { setAutoStart(await bridge.GetAutoStart()); } catch {
-          showTopNotice('无法读取开机自启设置。', 'warning');
-        }
+        // Keep registry access out of the initial render path.
+        void (async () => {
+          setAutoPending(true);
+          try { setAutoStart(await bridge.GetAutoStart()); }
+          catch { showTopNotice('无法读取开机自启设置。', 'warning'); }
+          finally { setAutoPending(false); }
+        })();
         try {
           if (localStorage.getItem(HELP_SEEN_KEY) !== HELP_SEEN_VERSION) {
             setHelpTab('first');

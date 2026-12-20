@@ -228,3 +228,41 @@ dialog,#board .section-heading{background:var(--panel)}
 @media(max-width:710px){.played .pick .portrait{width:29px;height:29px}}
 @media(max-width:545px){.played .pick .portrait{width:25px;height:25px}}
 
+/* Keep the report view aligned with the account launcher. */
+:root[data-theme=dark]{--panel:#20232b;--panel-soft:#2a303c;--border:#30343f;--muted:#a1abbc;--info-soft:#213855;--primary:#8dccff}
+.hero{min-height:74px}
+.hero h1{font-size:23px;font-weight:650}
+.page-shell{padding-inline:clamp(14px,2.3vw,32px)}
+#score,[data-theme=dark] #score{background:radial-gradient(ellipse at 45% 160%,#1577c983,transparent 65%),linear-gradient(108deg,#103961,#122d50 48%,#132941);border-radius:5px}
+#score:after{pointer-events:none;background:repeating-linear-gradient(90deg,#67b4ff0a 0 10px,transparent 10px 23px)}
+.queue .track{height:6px}
+.panel{border-radius:5px}
+#accounts .portrait{box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--border)}
+#accounts .identity{padding:3px}
+#accounts .result{border:1px solid #4098ff21}
+.game:not(.legend){position:relative}
+.game:has(.won){box-shadow:inset 3px 0 #2fbf9b}
+.game:has(.lost){box-shadow:inset 3px 0 #d8617a}
+.game:not(.legend):hover{background:var(--panel-soft)}
+.game .pick .portrait{overflow:hidden}
+.game .pick img{object-fit:cover}
+.filterHero[aria-pressed=true]{box-shadow:inset 0 -2px #159aff}
+#board{padding:22px;border-radius:6px;border:1px solid var(--border)}
+#board::backdrop{background:#050c19a8}
+@media(max-width:750px),(max-height:600px){
+ .hero{min-height:60px}.hero h1{font-size:20px}
+ .page-shell{padding-inline:11px}
+ #board{padding:14px}
+ .game:not(.legend){padding-left:8px}
+}
+@keyframes report-in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+@keyframes report-meter{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open],#games:not([hidden]),#score:not([hidden]),#qrStage:not([hidden]),#manage[open] #members{animation:report-in .17s ease-out}
+ .button,.filterHero,.result,.game,#accounts tr{transition:background-color .14s,color .14s,border-color .14s}
+ .game .pick img{transition:transform .16s ease-out}
+ .game:hover .pick img{transform:scale(1.08)}
+ .queue .track{transform-origin:left;animation:report-meter .28s ease-out}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+

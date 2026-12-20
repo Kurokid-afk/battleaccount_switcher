@@ -61,6 +61,8 @@ def compare(previous, report, counts):
             m["outcome"] = g["confirmed"]
         if not m["played"] and g.get("lineup"):
             m["played"] = g["lineup"]
+        if not m["map"] and g.get("map"):
+            m["map"] = g["map"]
     fresh = {k:m for k,m in matches.items() if k not in old}
     # Old matches leaving the window, backfills and simultaneous counter
     # corrections invalidate the delta. Never guess from a net change alone.
@@ -127,13 +129,19 @@ class History:
     def confirm(self, row, mode):
         key = self.prefix(row) + mode
         state = self.current.get(key)
-        if not state or not state["guesses"]:
+        if not state:
             return
         report = row["reports"][mode]
+        valid = set(state["keys"])
         for m in report["matches"]:
-            g = state["guesses"].get(str(m["ts"]) + "/" + m["mid"])
-            if not g:
+            match_key = str(m["ts"]) + "/" + m["mid"]
+            if not m["mid"] or match_key not in valid:
                 continue
+            if not (m["map"] or m["outcome"] or m["played"]):
+                continue
+            g = state["guesses"].setdefault(match_key, {})
+            if m["map"]:
+                g["map"] = m["map"]
             if m["outcome"] and not m.get("estimatedResult"):
                 g.pop("result", None)
                 g["confirmed"] = m["outcome"]

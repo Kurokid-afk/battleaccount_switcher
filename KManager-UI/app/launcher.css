@@ -1,0 +1,132 @@
+/* Layout of the shared navigation, account shortcuts and weekly report. */
+.desktop{--top:#fff;--rail:#f8fafc;--accent:#0063b0;--blue:#0072d9;--surface:#edf1f7}
+.desktop.dark{
+ --surface:#15171e;--top:#14161d;--rail:#191c24;--paper:#20232b;
+ --group:#252933;--row-hover:#2a303c;--muted:#a1abbc;--divider:#30343f;
+ --line:#2d313c;--accent:#8dccff;--blue:#0074df;--focus:#253448;--good:#6ac2ff;
+}
+.explorer{--top-height:64px;--side:clamp(180px,19vw,230px);grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:var(--top-height) minmax(0,1fr)}
+.client-bar{grid-column:1/-1;display:flex;align-items:center;gap:6px;background:var(--top);border-bottom:1px solid var(--line)}
+.client-bar .km-title{padding:0 0 0 21px;min-height:0;width:calc(var(--side) + 9px);font-weight:700}
+.client-bar .km-title img{height:36px;width:36px;image-rendering:auto}
+.client-bar .nav-row{height:100%;width:auto;justify-content:center;padding:0 19px;color:var(--muted);font-size:16px;font-weight:600;border-radius:0}
+.client-bar .nav-row svg{width:19px;height:19px;stroke-width:2}
+.client-bar .nav-row[aria-current=true]{background:linear-gradient(0deg,#148cff1a,transparent);color:var(--ink)}
+.client-bar .nav-row[aria-current=true]::before{height:3px;left:0;background:#129dff;bottom:-1px}
+.client-bar .tools{margin-left:auto;padding:0 22px 0 0;display:flex;align-items:center;gap:8px;color:var(--sub)}
+.client-bar .tools button{width:34px;height:34px;justify-content:center;margin:0;padding:0}
+.client-bar .tools svg{width:19px;height:19px}
+.explorer aside{padding:0 13px 10px;gap:3px;overflow:hidden}
+.quick-launch{padding:23px 4px 20px;border-bottom:1px solid var(--line);flex:none}
+.profile-line{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+.profile-line .portrait{position:relative;height:43px;width:43px;background:var(--focus);color:var(--accent);box-shadow:0 0 0 2px var(--rail),0 0 0 3px #269dff8c}
+.profile-line img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;background:var(--focus)}
+.profile-line strong{display:block;color:var(--accent);font-size:16px;font-weight:600}
+.profile-line small{font-size:12px;color:var(--muted)}
+.quick-launch .primary{width:100%;height:40px;letter-spacing:.03em;font-size:15px}
+.explorer aside .nav-label{margin:0;padding:17px 10px 7px;border:0;letter-spacing:.04em}
+.explorer aside .nav-row{font-size:14px;height:41px;padding:0 12px}
+.explorer aside .nav-row[aria-current=true]{background:var(--focus);color:var(--accent)}
+.explorer aside .nav-row[aria-current=true]:before{height:60%;width:3px;left:0;bottom:20%;border-radius:0 3px 3px 0}
+.explorer aside .create{color:var(--muted)}
+.explorer aside .side-foot label{padding:5px 8px 8px;color:var(--sub)}
+.explorer .account-main{padding:0 clamp(15px,2.2vw,30px)}
+.explorer .toolbar{height:74px}
+.toolbar h1{font-size:23px}
+.toolbar .search-box{width:clamp(220px,24vw,324px)}
+.toolbar kbd{font:11px/17px "Segoe UI",sans-serif;padding:0 5px;border:1px solid var(--edge);border-radius:3px;color:var(--muted);white-space:nowrap}
+.dark .toolbar .primary{background:#303644;color:#d6eaff;border:1px solid #3a4455}
+.toolbar .primary:hover:not(:disabled){background:var(--blue);color:white}
+.report-shell{grid-column:1/-1;grid-row:2}
+.explorer .season{padding:0 22px;gap:15px;height:110px;border-radius:5px;margin-bottom:18px;background:
+ radial-gradient(65% 190% at 60% 130%,#1776bb8a,transparent 80%),
+ linear-gradient(108deg,#103961,#122d50 48%,#11223c 85%,#16263e)}
+.explorer .season:before{right:6%;width:46%;border-left:1px solid #83caff33;background:repeating-linear-gradient(90deg,#50abff0d 0 12px,transparent 12px 26px)}
+.explorer .season:after{right:49%;background:#50a8ff10;width:7px}
+.season .meter{width:64px;height:64px;flex:none}
+.season-main strong{font-size:35px;font-variant-numeric:tabular-nums}
+.season .season-totals{margin-left:5px;padding-left:20px;gap:4px}
+.season .season-totals b{font-size:18px}
+.season .lineup{display:flex;margin-left:auto;align-self:stretch;min-width:0;max-width:39%;flex:1;justify-content:flex-end;gap:4px;transform:skewX(-13deg)}
+.lineup>span{position:relative;overflow:hidden;min-width:0;flex:0 1 103px;background:linear-gradient(145deg,#2e81bd,#183c68);border-inline:1px solid #77cfff4f}
+.lineup>span:nth-child(2){background:linear-gradient(145deg,#4660a4,#253b67)}
+.lineup>span:nth-child(3){background:linear-gradient(145deg,#237ba0,#1f4167)}
+.lineup img{position:absolute;height:108%;width:auto;max-width:none;left:50%;top:1%;transform:translateX(-50%) skewX(13deg);object-fit:cover}
+.lineup>span:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#08214266,transparent 33%);pointer-events:none}
+.season .season-open{flex:none;gap:3px;color:#c7eaff;font-size:13px}
+.lineup+.season-open{margin-left:3px}
+.season:hover .season-open{color:white}
+.list-surface .list-head{height:39px;background:var(--paper)}
+.list-surface .section-title{height:36px;color:var(--sub)}
+.list-surface .account-line{height:73px;contain-intrinsic-size:auto 73px}
+.dark .list-surface .row-name{font-weight:600;color:#e0efff}
+.dark .list-surface .tag-copy{color:#a4b4c8}
+.list-surface .account-line[data-last=true]{box-shadow:inset 3px 0 #149dff;background:linear-gradient(90deg,#178cfa18,transparent 83%)}
+.list-surface .account-line:hover{background-color:var(--row-hover)}
+.row-actions button[data-action=switch]{height:32px;min-width:62px}
+.account-line[data-last=true] button[data-action=switch]{background:var(--blue);color:white;border-color:transparent}
+.account-line[data-last=true] button[data-action=switch]:hover,.quick-launch .primary:hover:not(:disabled){background:#128bf4}
+.explorer footer{height:40px}
+@media(max-width:1000px){
+ .explorer .season{padding-inline:16px;height:94px;gap:11px}
+ .season .meter{height:52px;width:52px}
+ .season-main strong{font-size:30px}
+ .season .season-totals{margin-left:0;padding-left:13px}
+ .season .season-totals b{font-size:16px}
+ .season .lineup{max-width:34%}
+ .toolbar kbd{display:none}
+}
+@media(max-width:850px){
+ .explorer{--side:159px;--top-height:56px}
+ .client-bar .km-title{padding-left:12px;font-size:17px;gap:8px}
+ .client-bar .km-title img{height:30px;width:30px}
+ .client-bar .nav-row{padding-inline:12px;font-size:14px}
+ .client-bar .tools{padding-right:9px;gap:3px}
+ .explorer aside{padding-inline:8px}.explorer aside .nav-row{padding-inline:9px}
+ .profile-line .portrait{width:35px;height:35px}
+ .profile-line strong{font-size:14px}
+ .toolbar .search-box{width:175px}.toolbar h1{font-size:19px}
+ .explorer .account-main{padding-inline:12px}
+ .season .meter{display:none}
+ .explorer .toolbar{height:62px}
+ .list-surface .account-line{height:65px;contain-intrinsic-size:auto 65px}
+}
+@media(max-width:740px){
+ .client-bar .nav-row{padding-inline:11px}.client-bar .nav-row svg{display:none}
+ .toolbar .search-box{width:153px}.toolbar .primary{padding-inline:9px}
+ .toolbar .primary svg{display:none}
+ .list-surface .identity{gap:7px}
+ .last-profile{display:none}
+}
+@media(max-height:680px){
+ .explorer{--top-height:52px}
+ .quick-launch{padding-block:14px}.profile-line{margin-bottom:12px}
+ .quick-launch .primary{height:34px}
+ .explorer aside .nav-label{padding-top:9px}
+ .explorer .toolbar{height:60px}
+ .explorer .season{height:86px;margin-bottom:12px}
+ .list-surface .account-line{height:64px;contain-intrinsic-size:auto 64px}
+ .explorer footer{height:32px}
+}
+@media(max-height:620px),(max-width:790px){.explorer .season{display:none}}
+@media(max-height:500px){
+ .quick-launch{padding-block:11px}.explorer aside .nav-row{height:35px}
+ .explorer aside .side-foot{padding-top:6px}
+ .account-scroll:has(>.empty-list){min-height:0}
+}
+@keyframes km-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes km-underline{from{transform:scaleX(.35);opacity:.35}to{transform:scaleX(1);opacity:1}}
+@keyframes km-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){
+ .client-bar .nav-row[aria-current=true]:before{animation:km-underline .19s ease-out}
+ .account-main:not([hidden]),.report-shell:not([hidden]),.flyout,.account-dialog,.desktop [role=dialog],.explorer .season{animation:km-enter .17s ease-out}
+ .nav-row,.icon-btn,.win-button,.account-line,.flyout button{transition:background-color .14s,color .14s,border-color .14s}
+ .season-open svg,.profile-line .portrait,.lineup img{transition:transform .21s ease-out}
+ .season:hover .season-open svg{transform:translateX(3px)}
+ .lineup>span:hover img{transform:translateX(-50%) skewX(13deg) scale(1.08)}
+ .quick-launch:hover .portrait{transform:scale(1.05)}
+ .season .meter{animation:km-enter .25s ease-out}
+ .account-line:nth-child(-n+6) .recent-stats i i{transform-origin:left;animation:km-fill .28s ease-out}
+ .win-button:active:not(:disabled){transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){.desktop *, .desktop *::before{animation:none!important;transition:none!important}}

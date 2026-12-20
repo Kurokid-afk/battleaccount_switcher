@@ -18,6 +18,7 @@ internal sealed class ReportHost : IDisposable
     private readonly SemaphoreSlim _serial = new(1, 1);
     private Process? _worker;
     private bool _disposed;
+    internal bool Busy => _serial.CurrentCount == 0;
 
     internal ReportHost(CoreWebView2 web, string folder, string state)
     {

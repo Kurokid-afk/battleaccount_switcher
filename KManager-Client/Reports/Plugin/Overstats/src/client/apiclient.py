@@ -1047,6 +1047,10 @@ class DashenAPIClient:
                     "roleId": credential.role_id, "token": credential.token},
         )
 
+    async def get_own_card(self, *, credential: DashenCredential) -> Dict[str, Any]:
+        """Ask for the signed-in role's profile. No public player search."""
+        return await self._query_account_api("queryCard", credential, {})
+
     async def get_share_report(
         self, *, credential: DashenCredential, game_mode: str = "leisure",
         role_type: str = "preset", time_type: str = "sevenDays",

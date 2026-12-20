@@ -81,6 +81,17 @@ def checks():
         vault.update(row,"quick",r,{A:2,B:1})
         assert newest(r)["outcome"] == "负" and newest(r)["played"][0]["name"] == reporting.hero(B)["name"]
         assert not newest(r).get("estimatedResult")
+        # A confirmed result with no preceding estimate also survives restart.
+        map_id = next(iter(reporting.catalog["maps"]))
+        reporting.enrich(r["matches"], [dict(matchId="1", matchRet=1, heroGuid=A, mapGuid=map_id)])
+        row["reports"]["quick"] = r
+        vault.confirm(row,"quick")
+        vault = history.History(root)
+        r = report([2,1,0],[1,2,3])
+        vault.update(row,"quick",r,{A:2,B:1})
+        first = r["matches"][-1]
+        assert first["outcome"] == "胜" and first["map"] and first["played"]
+        assert not first.get("estimatedResult") and not first.get("estimatedHeroes")
         assert vault.forget(row)
         assert all(not k.startswith(vault.prefix(row)) for k in history.History(root).current)
         assert vault.forget() and not vault.file.path.exists()

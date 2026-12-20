@@ -1,5 +1,6 @@
 KManager 的战报模块使用第三方 OWStats 插件和 Overstats 的本地客户端。请勿将个人授权文件放入分发包。
 https://github.com/UmocxZzZ/astrbot_plugin_owstats777  aa9d322833ca9b5256e6b2733339dd1c0dbb036e
 https://github.com/AddOneSecondL/Overstats  b82090b9f522ff7a98b11a7026074952e54a26cf
+本人资料与对局查询流程参考 Watch Overwatch 的公开接口说明 https://github.com/kcn-judu/watch-overwatch/blob/main/docs/data-model.md
 英雄、地图及威能信息来自网易大神公开配置。战报数据由网易大神提供。此版本未经网易或暴雪官方发布。
 便携 Python 运行时许可见 python/LICENSE.txt，各依赖许可见对应 dist-info 目录。

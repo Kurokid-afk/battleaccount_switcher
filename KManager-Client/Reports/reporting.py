@@ -44,7 +44,7 @@ def lineup(row):
         if not key: continue
         used=hero(key,h.get("heroIcon"))
         if used["name"]=="未知英雄" and not used["icon"]: continue
-        result[str(key)]=dict(**used,seconds=val(h.get("userTimeSec")))
+        result[str(key)]=dict(**used,seconds=val(h.get("userTimeSec",h.get("useTimeSec"))))
     key=row.get("heroGuid") or row.get("heroId")
     if not result and (key or row.get("heroIcon")):
         used=hero(key,row.get("heroIcon"))

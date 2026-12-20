@@ -4,7 +4,7 @@ import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
 import {
   ChartNoAxesColumn, UsersRound, Folder, Plus, Search, Sun, Moon, CircleHelp, Github, ChevronDown, ChevronRight,
-  Check, Copy, MoreHorizontal, Pencil, Trash2, RefreshCw, X, UserRoundPlus, FolderPlus
+  Check, Copy, MoreHorizontal, Pencil, Trash2, RefreshCw, X, UserRoundPlus, FolderPlus, Play, LayoutGrid
 } from 'lucide-react';
 import { getAccountRegionLabel } from '@/lib/accountRegions';
 import { DEFAULT_GROUP_ID } from '@/lib/appConfig';
@@ -49,7 +49,8 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
 });
 
 const reportOrigin='https://reports.kmanager.invalid';
-type Summary={name:string; icon:string; totals:number[]|null};
+type HeroPreview={icon:string;name:string;games:number};
+type Summary={name:string; icon:string; totals:number[]|null;heroes:HeroPreview[]};
 const accountKey=(name:string)=>(name||'').trim().toLowerCase();
 const Row = memo(function Row({account:a, copied, switching, report}: {account:Account;copied:boolean;switching:boolean;report?:Summary}) {
   const name = a.Remark || a.Username || '未命名账号';
@@ -61,7 +62,7 @@ const Row = memo(function Row({account:a, copied, switching, report}: {account:A
   const n=tally?.reduce((t,x)=>t+x,0)||0;
   const hue = (a.Id.charCodeAt(a.Id.length - 1) || 0) % 6;
   return (
-    <div className="account-line columns" draggable data-row={a.Id}>
+    <div className="account-line columns" draggable data-row={a.Id} data-last={!!a.IsLastProfile}>
       <div className="identity">
         {image&&failed!==image
           ? <img src={image} referrerPolicy="no-referrer" onError={()=>setFailed(image)} className="portrait" loading="lazy" decoding="async" draggable={false} alt="" />
@@ -119,6 +120,8 @@ export function AccountBrowser(p:Props) {
   useEffect(()=>{
     const receive=(e:MessageEvent)=>{
       if(e.source!==frame.current?.contentWindow||e.origin!==reportOrigin)return;
+      if(e.data?.type==='km-rest'&&frame.current&&['ready','busy','hold'].includes(e.data.state))
+        frame.current.dataset.rest=e.data.state;
       if(e.data?.type==='km-ready'){setConnected(true);setReportError(false)}
       if(e.data?.type==='km-failure')setReportError(true);
       if(e.data?.type!=='km-accounts'||!Array.isArray(e.data.items))return;
@@ -127,7 +130,10 @@ export function AccountBrowser(p:Props) {
         if(typeof r?.name!=='string'||!r.name.includes('#'))continue;
         const icon=typeof r.icon==='string'&&/^https:\/\/(?:img\.166\.net|ld5picproxy\.ds\.163\.com|d15f34w2p8l1cc\.cloudfront\.net|ld5\.res\.netease\.com|cc\.fp\.ps\.netease\.com|club-img\.dn\.netease\.com)\//.test(r.icon)?r.icon:'';
         const totals=Array.isArray(r.totals)&&r.totals.length===3&&r.totals.every((v:number)=>Number.isSafeInteger(v)&&v>=0)?r.totals:null;
-        updated.set(accountKey(r.name),{name:r.name,icon,totals});
+        const heroes=Array.isArray(r.heroes)?r.heroes.slice(0,12).filter((h:HeroPreview)=>
+          typeof h?.icon==='string'&&/^heroes\/\d{1,24}\.png$/.test(h.icon)&&
+          typeof h.name==='string'&&h.name.length<=30&&Number.isSafeInteger(h.games)&&h.games>0):[];
+        updated.set(accountKey(r.name),{name:r.name,icon,totals,heroes});
       }
       setSummaries(updated);
     };
@@ -236,17 +242,46 @@ export function AccountBrowser(p:Props) {
   const [wins,losses,draws]=included.reduce(([w,l,d],[,s])=>[w+s.totals![0],l+s.totals![1],d+s.totals![2]],[0,0,0]);
   const games=wins+losses+draws;
   const rate=games?wins*100/games:0;
+  const last=Object.values(p.buckets).flat().find(a=>a.IsLastProfile);
+  const lastIcon=last?.AvatarDataUrl||(last?.Region==='cn'&&summaries.get(accountKey(last.Username))?.icon)||'';
+  const picks=new Map<string,HeroPreview>();
+  for(const [,s] of included)for(const h of s.heroes){
+    picks.set(h.icon,{...h,games:(picks.get(h.icon)?.games||0)+h.games});
+  }
+  const featured=[...picks.values()].sort((a,b)=>b.games-a.games).slice(0,3);
   return (
     <div className="explorer" inert={p.busy}>
-      <aside aria-label="账号导航">
+      <header className="client-bar">
         <div className="km-title"><img src="/kmanager.png" alt="" draggable={false}/>KManager</div>
-        <button className="nav-row" aria-current={!showReports&&!current} onClick={()=>select('')}>
-          <UsersRound/><span>全部账号</span><small>{p.count}</small>
+        <button className="nav-row" aria-current={!showReports} onClick={()=>select('')}>
+          <UsersRound/><span>账号管理</span>
         </button>
         <button className="nav-row" aria-current={showReports} onClick={()=>openReports()}>
           <ChartNoAxesColumn/><span>战报中心</span>
         </button>
-        <div className="nav-label">分组</div>
+        <div className="side-foot tools">
+          <button className="icon-btn" onClick={p.help} title="帮助" aria-label="帮助"><CircleHelp/></button>
+          <button className="icon-btn" onClick={p.github} title="GitHub 项目主页"><Github/></button>
+          <button className="icon-btn" onClick={p.theme} title={p.dark?'浅色模式':'深色模式'}>{p.dark?<Sun/>:<Moon/>}</button>
+        </div>
+      </header>
+      <aside aria-label="账号导航" hidden={showReports}>
+        {last&&<div className="quick-launch">
+          <div className="profile-line">
+            <span className="portrait">{Array.from(last.Remark||last.Username||'战')[0]}
+              {lastIcon&&<img key={lastIcon} alt="" src={lastIcon} referrerPolicy="no-referrer" onError={e=>{e.currentTarget.hidden=true}}/>}
+            </span>
+            <div className="min-w-0"><small>上次使用</small>
+              <strong className="truncate" title={last.Username}>{last.Remark||last.Username}</strong>
+            </div>
+          </div>
+          <button className="win-button primary" disabled={!!p.switching} onClick={()=>p.launch(last.Id)}
+            title="沿用上次登录状态打开战网"><Play size={15} fill="currentColor"/>{p.switching===last.Id?'请稍候':'打开战网'}</button>
+        </div>}
+        <div className="nav-label">账号分组</div>
+        <button className="nav-row" aria-current={!current} onClick={()=>select('')}>
+          <LayoutGrid/><span>全部账号</span><small>{p.count}</small>
+        </button>
         <nav onScroll={()=>menu && setMenu(null)}>
           {p.groups.map(g=>(
             <div key={g.Id} className="nav-item" {...dropProps(g.Id)}>
@@ -264,11 +299,6 @@ export function AccountBrowser(p:Props) {
         <button onClick={()=>{setShowReports(false);p.create()}} className="nav-row create"><FolderPlus/>新建分组</button>
         <div className="side-foot">
           <label>开机自启<Toggle checked={p.auto} disabled={p.autoPending} onChange={p.setAuto}/></label>
-          <div>
-            <button onClick={p.help} title="帮助"><CircleHelp/>帮助</button>
-            <button className="icon-btn" onClick={p.theme} title={p.dark?'浅色模式':'深色模式'}>{p.dark?<Sun/>:<Moon/>}</button>
-            <button className="icon-btn" onClick={p.github} title="GitHub 项目主页"><Github/></button>
-          </div>
         </div>
       </aside>
       <main className="account-main" hidden={showReports}>
@@ -277,7 +307,7 @@ export function AccountBrowser(p:Props) {
           <label className="search-box"><Search/>
             <input ref={search} value={p.query} placeholder="搜索账号或战网 ID" aria-label="搜索账号" title="Ctrl+F"
               onChange={e=>p.search(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')p.search('')}}/>
-            {p.query && <button title="清除搜索" onClick={()=>p.search('')}><X/></button>}
+            {p.query ? <button title="清除搜索" onClick={()=>p.search('')}><X/></button>:<kbd>Ctrl F</kbd>}
           </label>
           <button className="win-button primary" onClick={p.add}><Plus/>添加账号</button>
         </div>
@@ -285,6 +315,11 @@ export function AccountBrowser(p:Props) {
           <span className="meter" style={{background:'conic-gradient(#35bcff '+rate+'%, #ffffff24 0)'}}><ChartNoAxesColumn/></span>
           <span className="season-main"><small>近七天胜率</small><strong>{rate.toFixed(1)}<em>%</em></strong></span>
           <span className="season-totals"><small>{included.length} 个已匹配账号　·　{games} 场</small><b>{wins} 胜　{losses} 负{draws?'　'+draws+' 平':''}</b></span>
+          {!!featured.length&&<span className="lineup" aria-label="近七天常用英雄">
+            {featured.map(h=><span key={h.icon} title={h.name}>
+              <img src={reportOrigin+'/'+h.icon} alt={h.name} draggable={false} decoding="async"/>
+            </span>)}
+          </span>}
           <span className="season-open">查看战报 <ChevronRight size={16}/></span>
         </button>}
         <div className="list-surface">

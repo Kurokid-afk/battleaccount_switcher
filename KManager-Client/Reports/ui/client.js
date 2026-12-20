@@ -42,6 +42,7 @@
   function warn(text){$('problem').hidden=!text;$('problem').textContent=text}
   function block(on){
     busy=on;
+    reportActivity();
     if(!busy){overview();publish()}
     add.disabled=update.disabled=on;
     run.disabled=on||!ready||showLogin;
@@ -65,6 +66,7 @@
     $('forgetAll').disabled=show&&ready;
   }
   function clearPanel(){
+    clearTimeout(pageTimer);
     activeReport=null;requestId++;$('games').hidden=true;$('list').replaceChildren();$('heroes').replaceChildren();
     $('matchBody').replaceChildren();$('board').close();
   }
@@ -96,6 +98,13 @@
   $('forgetAll').onclick=()=>remove(null);
   const parentOrigin='http://app.local';
   const send=(type,data={})=>window.parent.postMessage({type,...data},parentOrigin);
+  function reportActivity(){
+    const hold=[...accounts.values()].some(a=>!a.remember)||(showLogin&&!$('qrStage').hidden)||
+      $('confirm').open||($('extra').open&&rows.some(row=>row.input.dataset.edited));
+    send('km-rest',{state:hold?'hold':busy?'busy':'ready'});
+  }
+  const activityObserver=new MutationObserver(reportActivity);
+  for(const id of ['qrStage','confirm','extra','manage'])activityObserver.observe($(id),{attributeFilter:['hidden','open']});
   const key=s=>String(s||'').trim().toLowerCase();
   const total=values=>values.reduce((sum,n)=>sum+n,0);
   function sum(reports) {
@@ -139,7 +148,11 @@
     const items=[];
     for(const a of accounts.values()){
       const {v,missing}=sum(Object.keys(modes).map(m=>a.reports[m]));
-      items.push({name:a.name,icon:a.avatar,totals:missing?null:v});
+      // Only packaged portraits and display names cross into the account view.
+      const heroes=Object.values(a.reports).flatMap(r=>(r.heroes||[]).map(h=>({
+        icon:h.icon,name:h.name,games:h.games
+      }))).filter(h=>/^heroes\/\d+\.png$/.test(h.icon)&&h.games>0);
+      items.push({name:a.name,icon:a.avatar,totals:missing?null:v,heroes});
     }
     const signature=JSON.stringify(items);
     if(lastPublish!==signature){lastPublish=signature;send('km-accounts',{items})}
@@ -204,9 +217,10 @@
   let lastProfile='',autoTimer,round=0,cursor=0;
   function schedule(delay=180000){
     clearTimeout(autoTimer);
-    if(accounts.size)autoTimer=setTimeout(autoRefresh,delay);
+    if(accounts.size&&!document.hidden)autoTimer=setTimeout(autoRefresh,delay);
   }
   function autoRefresh(){
+    if(document.hidden)return;
     if(!ready||busy||showLogin||activeReport||$('manage').open||$('extra').open||
        $('confirm').open){schedule(60000);return}
     const eligible=[...accounts.values()].filter(a=>Object.values(a.reports).some(r=>r.totals));
@@ -225,6 +239,7 @@
       for(const id of ids){
         const a=accounts.get(id);
         for(const [mode,title] of Object.entries(modes)){
+          if(document.hidden){note.textContent='后台已暂停，回到窗口后继续刷新。';return}
           if(!automatic)note.textContent='正在刷新 '+a.name+' · '+title+'　'+(++completed)+' / '+ids.length*4;
           let r;
           try{
@@ -280,7 +295,7 @@
     showForm(false);render();block(false);
   };
   function duration(n){return n==null?'':Math.floor(n/60)+'分'+n%60+'秒'}
-  let activeReport=null,heroFilter='';
+  let activeReport=null,heroFilter='',pageTimer;
   function matchHeroes(m){
     const group=el('span',null,'played');
     const played=m.played||[];
@@ -340,16 +355,22 @@
       $('list').append(line);count++;
     });
     $('heading').textContent=a.name+'　'+modes[mode]+'　·　'+count+' 场';
-    const known=r.matches.filter(m=>m.played?.length&&!m.estimatedHeroes).length;
-    $('pageStatus').textContent=r.loading?'正在匹配对局…':r.pageError||('已匹配英雄 '+known+' / '+r.matches.length+' 场');
     $('estimateNote').hidden=!r.matches.some(m=>m.estimatedHeroes||m.estimatedResult);
+    showProgress(r);
+  }
+  function showProgress(r){
+    const known=r.matches.filter(m=>m.played?.length&&!m.estimatedHeroes).length;
+    const status='已匹配英雄 '+known+' / '+r.matches.length+' 场';
+    $('pageStatus').textContent=r.loading?status+' · 正在加载…':r.pageError||
+      (status+(r.more?'':' · 点击对局查看换人和时长'));
     $('moreHeroes').hidden=!!r.loading||!r.more;
     $('moreHeroes').textContent=r.pageError?'重试':'继续匹配';
   }
   async function loadHeroes(a,mode){
     const r=a.reports[mode];
-    if(r.loading||!r.more)return;
-    r.loading=true;renderGames(a,mode);
+    if(document.hidden||activeReport!==r||r.loading||!r.more)return;
+    clearTimeout(pageTimer);
+    r.loading=true;showProgress(r);
     try{
       const page=await call('match-page',{slot:a.slot,mode,page:r.nextPage});
       if(page.error){r.pageError=page.error;r.more=!page.stop;return}
@@ -365,10 +386,19 @@
     }catch(e){r.pageError=e.message}
     finally{
       r.loading=false;
-      if(activeReport===r)renderGames(a,mode);
+      if(activeReport===r){
+        renderGames(a,mode);
+        // Fetch only while viewing this list. Keep individual scoreboards on demand.
+        if(r.more&&!r.pageError&&r.nextPage<=8){
+          pageTimer=setTimeout(()=>{
+            if(activeReport===r&&a.reports[mode]===r)loadHeroes(a,mode);
+          },950);
+        }
+      }
     }
   }
   function openGames(a,mode){
+    clearTimeout(pageTimer);
     const r=a.reports[mode];activeReport=r;$('games').hidden=false;
     $('heading').textContent=a.name+'　'+modes[mode]+'　·　'+r.matches.length+' 场';
     $('heroes').replaceChildren();$('list').replaceChildren();
@@ -382,7 +412,7 @@
     heroFilter='';
     $('moreHeroes').onclick=()=>loadHeroes(a,mode);
     renderGames(a,mode);
-    if(first&&r.more)loadHeroes(a,mode);
+    if(r.more&&!r.pageError&&r.nextPage<=8)loadHeroes(a,mode);
     $('games').scrollIntoView({block:'start'});
   }
   $('hideGames').onclick=clearPanel;
@@ -460,6 +490,18 @@
     refresh.disabled=false;
   }
   refresh.onclick=checkNews;
+  document.addEventListener('visibilitychange',()=>{
+    clearTimeout(autoTimer);clearTimeout(pageTimer);
+    if(document.hidden||!ready||showLogin||busy)return;
+    if(activeReport){
+      for(const a of accounts.values())for(const [mode,r] of Object.entries(a.reports)){
+        if(r===activeReport&&r.more&&!r.pageError&&r.nextPage<=8)loadHeroes(a,mode);
+      }
+    }else if([...accounts.values()].some(a=>Object.keys(a.reports).length<4)){
+      refreshReports([...accounts.keys()]);return;
+    }
+    schedule();
+  });
   boot();
   $('extra').ontoggle=()=>{if($('extra').open)checkNews()};
   run.onclick=async()=>{

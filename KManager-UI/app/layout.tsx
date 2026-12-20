@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import './windows.css';
+import './launcher.css';
 export const metadata: Metadata = {
   title: 'KManager',
   description: '你的高级极简战网账号管理器',

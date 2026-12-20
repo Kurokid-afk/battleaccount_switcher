@@ -9,7 +9,7 @@
         Title="KManager" Height="750" Width="900"
         WindowStyle="SingleBorderWindow" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
         ResizeMode="CanResize" WindowStartupLocation="CenterScreen">
-        <Grid>
+        <Grid x:Name="Shell">
             <tb:TaskbarIcon x:Name="TrayIcon"
                             ToolTipText="KManager"
                             TrayMouseDoubleClick="TrayIcon_TrayMouseDoubleClick">
@@ -22,6 +22,13 @@
                 </tb:TaskbarIcon.ContextMenu>
             </tb:TaskbarIcon>
             <!-- WebView2 Content -->
-            <wv2:WebView2 Name="webView" DefaultBackgroundColor="#F3F3F3" />
+            <Border Background="#15171E" IsHitTestVisible="False">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}" Width="48" Height="48"/>
+                    <TextBlock Text="KManager" FontSize="22" FontWeight="SemiBold" Foreground="#F4F7FC" Margin="0,12,0,6" HorizontalAlignment="Center"/>
+                    <TextBlock Text="正在打开账号列表…" FontSize="13" Foreground="#A3C7EA" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+            <wv2:WebView2 Name="webView" DefaultBackgroundColor="#15171E" />
         </Grid>
 </Window>

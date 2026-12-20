@@ -290,20 +290,20 @@ class Accounts:
                     broken=self.vault.broken)
 
 async def resolve_player(row):
-    tag=row["tag"]
-    if not re.fullmatch(r"[^\s#]{1,32}#\d{3,12}",tag):
-        return dict(error="七天战报没有返回完整战网 ID，无法匹配详情。")
-    if not row.get("viewer"):
-        try: state=await asyncio.wait_for(notice(),7)
-        except TimeoutError: state="unknown"
-        if state=="maintenance":
-            return dict(error="网易玩家搜索维护中，暂时无法补充英雄与记分板。个人战报仍然可用。")
-        who,err=await fetch(client.search_bnet_account(tag))
-        if err or not isinstance(who,dict):
-            return dict(error="未查到玩家资料，暂时无法补充英雄与记分板。")
-        if str(who.get("name","")).strip().casefold()!=tag.casefold() or not who.get("customerToken"):
-            return dict(error="无法确认返回的玩家，已停止加载详情。")
-        row["viewer"]=who["customerToken"]
+    if not single() or client.credential_pool.credentials[0].role_id!=row["credential"]["role_id"]:
+        return dict(error="当前授权角色不匹配。",stop=True)
+    if row.get("viewer"): return
+    pool=client.credential_pool
+    who,err=await fetch(client.get_own_card(credential=pool.credentials[0]))
+    if err or not isinstance(who,dict):
+        return dict(error="本人资料暂不可用 · "+(err or "格式不符"))
+    name=str(who.get("name") or "").strip()
+    if pool is not client.credential_pool or (row["tag"] and name.casefold()!=row["tag"].casefold()):
+        return dict(error="本人资料与战报不匹配，已停止加载。",stop=True)
+    viewer=who.get("customerToken")
+    if not isinstance(viewer,str) or not viewer.strip():
+        return dict(error="本人资料未提供对局查询信息。")
+    row["viewer"]=viewer
 
 async def match_page(row,mode,page):
     report=row["reports"].get(mode)
@@ -344,6 +344,8 @@ async def details(row,mode,index):
         if info.get("outcome"):
             match["outcome"]=reporting.outcome(data)
             match.pop("estimatedResult",None)
+        if info.get("map") and info["map"]!="未知地图":
+            match["map"]=info["map"]
         return info
     except (ValueError,TypeError,AttributeError):
         return dict(error="返回的对局或格式不匹配，已保留个人数据。")

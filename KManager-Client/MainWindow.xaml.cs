@@ -17,6 +17,11 @@ namespace KManager
         private System.Drawing.Icon? _trayIcon;
         private bool _webViewInitialized;
         private ReportHost? _reports;
+        private WebBridge? _bridge;
+        private bool _released, _closed;
+        private int _visibilityChange;
+        private readonly System.Windows.Threading.DispatcherTimer _idle =
+            new() { Interval = TimeSpan.FromSeconds(60) };
 
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -28,6 +33,9 @@ namespace KManager
             TrayIcon.ToolTipText = AppIdentity.DisplayName;
             ApplyResponsiveWindowSize();
             Loaded += async (_, _) => await InitializeWebViewAsync();
+            IsVisibleChanged += (_, _) => UpdateActivity();
+            StateChanged += (_, _) => UpdateActivity();
+            _idle.Tick += ReleaseWhenIdle;
             try {
                 CreateAndSetIcon();
             } catch { }
@@ -90,9 +98,80 @@ namespace KManager
 
         protected override void OnClosed(EventArgs e)
         {
+            _closed=true;
+            _idle.Stop();
             _reports?.Dispose();
+            if (!_released) webView.Dispose();
             base.OnClosed(e);
             _trayIcon?.Dispose();
+        }
+
+        private bool Backgrounded => !IsVisible || WindowState == WindowState.Minimized;
+
+        private async void UpdateActivity()
+        {
+            _visibilityChange++;
+            _idle.Stop();
+            if (_closed || _isExiting) return;
+            if (_released)
+            {
+                if (Backgrounded) return;
+                _released=false;
+                webView=new Microsoft.Web.WebView2.Wpf.WebView2 {
+                    DefaultBackgroundColor=System.Drawing.Color.FromArgb(21,23,30)
+                };
+                Shell.Children.Add(webView);
+                _webViewInitialized=false;
+                await InitializeWebViewAsync();
+                return;
+            }
+            webView.Visibility=Backgrounded ? Visibility.Hidden : Visibility.Visible;
+            if (Backgrounded) _idle.Start();
+            try
+            {
+                if (webView.CoreWebView2 is { } core)
+                    core.MemoryUsageTargetLevel=Backgrounded ? CoreWebView2MemoryUsageTargetLevel.Low :
+                        CoreWebView2MemoryUsageTargetLevel.Normal;
+            }
+            catch (Exception) { /* Older WebView2 builds may not expose this hint. */ }
+        }
+
+        private async void ReleaseWhenIdle(object? sender, EventArgs e)
+        {
+            _idle.Stop();
+            var generation=_visibilityChange;
+            if (_released || _closed || !Backgrounded) return;
+            if (webView.CoreWebView2 is not { } core || _reports?.Busy==true)
+            {
+                _idle.Start();
+                return;
+            }
+            // Leave unfinished forms, temporary logins and QR flows in memory.
+            string state;
+            try
+            {
+                state=await core.ExecuteScriptAsync("""
+                    (() => {
+                      const app=document.querySelector('.explorer');
+                      if(!app||app.inert) return 'busy';
+                      const frame=app.querySelector('iframe');
+                      if(frame && frame.dataset.rest!=='ready') return frame.dataset.rest || 'busy';
+                      return 'ready';
+                    })()
+                    """);
+            }
+            catch { return; }
+            if (_closed || _released || !Backgrounded || generation!=_visibilityChange) return;
+            if (state!="\"ready\"" || _reports?.Busy==true)
+            {
+                if (state!="\"hold\"") _idle.Start();
+                return;
+            }
+            _released=true;
+            _reports?.Dispose();
+            _reports=null;
+            Shell.Children.Remove(webView);
+            webView.Dispose();
         }
 
         private async Task InitializeWebViewAsync()
@@ -104,16 +183,19 @@ namespace KManager
 
             try
             {
-                if (!await EnsureWebView2RuntimeAsync())
+                if (_bridge==null && !await EnsureWebView2RuntimeAsync())
                 {
                     Application.Current.Shutdown();
                     return;
                 }
 
+                // Overlap local account initialization with browser startup.
+                _bridge ??= new WebBridge();
                 await StartWebViewAsync();
             }
             catch (Exception ex)
             {
+                if (_closed) return;
                 if (await OfferWebView2RepairAsync(ex))
                     return;
 
@@ -141,16 +223,19 @@ namespace KManager
             var options = new CoreWebView2EnvironmentOptions(software ? "--disable-gpu" : "");
             var env = await CoreWebView2Environment.CreateAsync(null, cacheDir, options);
             await webView.EnsureCoreWebView2Async(env);
+            if (_closed) return;
             webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            var view=webView;
 
             webView.CoreWebView2.ProcessFailed += (_, args) =>
             {
+                if (_closed || _released || view!=webView) return;
                 ShowStartupError($"WebView2 进程异常退出：{args.ProcessFailedKind}");
             };
 
             webView.NavigationCompleted += (_, args) =>
             {
-                if (!args.IsSuccess)
+                if (!_closed && !_released && view==webView && !args.IsSuccess)
                     ShowStartupError($"KManager 界面加载失败：{args.WebErrorStatus}");
             };
 
@@ -177,9 +262,10 @@ namespace KManager
             };
             webView.CoreWebView2.NewWindowRequested += (_, e) => e.Handled=true;
 
-            webView.CoreWebView2.AddHostObjectToScript("bridge", new WebBridge());
+            webView.CoreWebView2.AddHostObjectToScript("bridge", _bridge!);
 
             webView.Source = new Uri("http://app.local/index.html");
+            UpdateActivity();
         }
 
         private async Task<bool> EnsureWebView2RuntimeAsync()
