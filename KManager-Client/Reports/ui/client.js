@@ -73,7 +73,7 @@
     return new Promise(resolve=>{d.onclose=()=>resolve(d.returnValue==='yes');d.showModal()})
   }
   async function remove(slot){
-    if(busy||!await confirmRemove((slot?'将移除 '+accounts.get(slot).name:'将移除全部角色')+' 的本机授权和窗口内战报，网易大神的账号绑定不受影响。'))return;
+    if(busy||!await confirmRemove((slot?'将移除 '+accounts.get(slot).name:'将移除全部角色')+' 的本机授权和战报缓存，网易大神的账号绑定不受影响。'))return;
     try{
       block(true);
       const state=await call(slot?'forget':'clear',{slot});
@@ -134,13 +134,15 @@
       row.append(el('span',label),bar,el('span',count?count+' 场':missing?'—':'0 场'));$('split').append(row);
     }
   }
+  let lastPublish='';
   function publish(){
     const items=[];
     for(const a of accounts.values()){
       const {v,missing}=sum(Object.keys(modes).map(m=>a.reports[m]));
       items.push({name:a.name,icon:a.avatar,totals:missing?null:v});
     }
-    send('km-accounts',{items});
+    const signature=JSON.stringify(items);
+    if(lastPublish!==signature){lastPublish=signature;send('km-accounts',{items})}
   }
   function focus(name){
     filter=name;clearPanel();$('extra').open=false;$('manage').open=false;
@@ -150,6 +152,11 @@
   window.addEventListener('message',e=>{
     if(e.origin!==parentOrigin||e.source!==parent)return;
     const data=e.data;
+    if(data?.type==='km-active'){
+      lastProfile=key(data.name);
+      if(!data.visible&&activeReport)clearPanel();
+      return;
+    }
     if(data?.type==='km-theme')document.documentElement.dataset.theme=data.dark?'dark':'light';
     if(data?.type!=='km-focus'||!Array.isArray(data.tags))return;
     if(!rows.some(r=>r.input.dataset.edited))rows.forEach(({input},i)=>{
@@ -194,32 +201,54 @@
     }
     block(busy);
   }
-  async function refreshReports(ids){
+  let lastProfile='',autoTimer,round=0,cursor=0;
+  function schedule(delay=180000){
+    clearTimeout(autoTimer);
+    if(accounts.size)autoTimer=setTimeout(autoRefresh,delay);
+  }
+  function autoRefresh(){
+    if(!ready||busy||showLogin||activeReport||$('manage').open||$('extra').open||
+       $('confirm').open){schedule(60000);return}
+    const eligible=[...accounts.values()].filter(a=>Object.values(a.reports).some(r=>r.totals));
+    if(!eligible.length)return;
+    // Check just one account. Reserve every fourth turn for a different role.
+    const primary=eligible.find(a=>key(a.name)===lastProfile);
+    const others=eligible.filter(a=>a!==primary);
+    const next=primary&&(!others.length||++round%4!==0)?primary:others[cursor++%others.length];
+    refreshReports([next.slot],true);
+  }
+  async function refreshReports(ids,automatic=false){
     if(busy||showLogin)return;
-    block(true);clearPanel();let failures=0,completed=0;
+    clearTimeout(autoTimer);
+    block(true);clearPanel();let failures=0,completed=0,changed=false;
     try{
       for(const id of ids){
         const a=accounts.get(id);
         for(const [mode,title] of Object.entries(modes)){
-          note.textContent='正在刷新 '+a.name+' · '+title+'　'+(++completed)+' / '+ids.length*4;
+          if(!automatic)note.textContent='正在刷新 '+a.name+' · '+title+'　'+(++completed)+' / '+ids.length*4;
           let r;
           try{
-            r=await call('own',{slot:id,mode});
+            r=await call('own',{slot:id,mode,automatic});
             if(r.slot!==id)throw Error();
+            if(r.unchanged)continue;
           }catch{r={label:'刷新失败'}}
           if(r.name&&(!a.name.includes('#')||r.name.includes('#')))a.name=r.name;
           if(r.avatar)a.avatar=r.avatar;
           if(r.dates)a.dates=r.dates;
+          if(r.historyWarning)warn('本次战报对比仅在当前窗口有效。请检查本机存储。');
           if(!r.ok&&r.label!=='暂无对局'){
             failures++;r.error=true;
+            if(automatic)break;
             if(/\b(401|403)\b/.test(r.label))r.label='请重新授权';
           }
-          a.reports[mode]=r;render();
+          a.reports[mode]=r;changed=true;
         }
+        if(!automatic&&changed){render();changed=false}
       }
-      note.textContent=failures?failures+' 项未确认。若提示授权失效，仅需重新扫码对应角色。':
-        '已刷新 '+ids.length+' 个角色　·　'+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-    }finally{block(false)}
+      if(changed)render();
+      note.textContent=failures?(automatic?'后台检查中断，未更新的项目保留上次数据。':failures+' 项未确认。若提示授权失效，仅需重新扫码对应角色。'):
+        (automatic?'已检查 '+accounts.get(ids[0]).name:'已刷新 '+ids.length+' 个角色')+'　·　'+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+    }finally{block(false);schedule(automatic&&failures?600000:180000)}
   }
   function readyForReport(status){
     if(!status.slot)return;
@@ -261,6 +290,10 @@
       badge.title=h.name+(h.seconds!=null?' · '+duration(h.seconds):'');
       badge.append(picture(h),el('span',h.name));
       if(h.seconds!=null)badge.append(el('small',duration(h.seconds)));
+      if(m.estimatedHeroes){
+        badge.title+=' · 根据常用英雄场次变化推断，可能未包含全部英雄';
+        badge.append(el('em','推测','estimate'));
+      }
       group.append(badge);
     }
     return group;
@@ -297,13 +330,19 @@
       const line=button('',()=>openMatch(a,mode,index,m),'game');
       const time=el('span',m.time,'when');
       if(m.map)time.append(el('small',m.map));
-      line.append(time,el('b',m.outcome||'—',m.outcome==='胜'?'won':m.outcome==='负'?'lost':''),
+      const result=el('b',m.outcome||'—',m.outcome==='胜'?'won':m.outcome==='负'?'lost':'');
+      if(m.estimatedResult){
+        result.title='根据同模式胜负平场次变化推断';
+        result.append(el('em','推测','estimate'));
+      }
+      line.append(time,result,
           matchHeroes(m),el('span',m.stats.map(x=>x??'—').join(' / ')),el('span',m.mid?'详情 ›':'记录'));
       $('list').append(line);count++;
     });
     $('heading').textContent=a.name+'　'+modes[mode]+'　·　'+count+' 场';
-    const known=r.matches.filter(m=>m.played?.length).length;
-    $('pageStatus').textContent=r.loading?'正在匹配对局英雄…':r.pageError||('已匹配英雄 '+known+' / '+r.matches.length+' 场');
+    const known=r.matches.filter(m=>m.played?.length&&!m.estimatedHeroes).length;
+    $('pageStatus').textContent=r.loading?'正在匹配对局…':r.pageError||('已匹配英雄 '+known+' / '+r.matches.length+' 场');
+    $('estimateNote').hidden=!r.matches.some(m=>m.estimatedHeroes||m.estimatedResult);
     $('moreHeroes').hidden=!!r.loading||!r.more;
     $('moreHeroes').textContent=r.pageError?'重试':'继续匹配';
   }
@@ -318,8 +357,8 @@
       for(const u of page.updates){
         const m=matches.get(u.mid);
         if(!m)continue;
-        if(u.played?.length&& !m.detailed)m.played=u.played;
-        if(u.outcome)m.outcome=u.outcome;
+        if(u.played?.length&&!m.detailed){m.played=u.played;m.estimatedHeroes=!!u.estimatedHeroes}
+        if(u.outcome&&!m.resultDetailed){m.outcome=u.outcome;m.estimatedResult=!!u.estimatedResult}
         if(u.map)m.map=u.map;
       }
       r.pageError='';r.nextPage++;r.more=page.more;
@@ -335,10 +374,10 @@
     $('heroes').replaceChildren();$('list').replaceChildren();
     if(r.heroes.length)$('heroes').append(el('span','本周常用','topLabel'));
     for(const h of r.heroes){
-      const chip=el('div',null,'heroChip');chip.append(picture(h),el('span',h.name),el('small',[h.games!=null?h.games+'场':'',h.rate].join(' ')));$('heroes').append(chip);
+      const chip=el('div',null,'heroChip');chip.append(picture(h),el('span',h.name),el('small',[h.games!=null?h.games+'场':'',h.rate?'胜率 '+h.rate:''].join(' ')));$('heroes').append(chip);
     }
     const first=!r.nextPage;
-    if(first){r.nextPage=1;r.more=r.matches.some(m=>m.mid&&!m.played?.length)}
+    if(first){r.nextPage=1;r.more=r.matches.some(m=>m.mid&&(!m.played?.length||!m.outcome||m.estimatedHeroes||m.estimatedResult))}
     $('toolbarGames').hidden=!r.matches.length;
     heroFilter='';
     $('moreHeroes').onclick=()=>loadHeroes(a,mode);
@@ -351,7 +390,8 @@
   $('board').onclose=()=>{requestId++};
   async function openMatch(a,mode,index,m){
     const nonce=++requestId,body=$('matchBody');
-    $('matchTitle').textContent=m.time+'　'+modes[mode];
+    const title=()=>{$('matchTitle').textContent=m.time+'　'+modes[mode]+(m.outcome?'　'+m.outcome+(m.estimatedResult?'（推测）':''):'')};
+    title();
     const info=el('p',a.name+'　击杀 / 助攻 / 死亡　'+m.stats.map(x=>x??'—').join(' / '),'personal');
     const status=el('p',m.mid?'正在加载对局…':'战报未返回该场编号。');
     const picks=el('div',null,'detailPicks');
@@ -364,11 +404,14 @@
       if(b.error){status.textContent=b.error;return}
       status.textContent=[b.map,b.mode,duration(b.seconds),b.outcome,b.score.map(x=>x??'—').join(' : ')].filter(Boolean).join('　');
       if(b.heroes.length){
-        m.played=b.heroes;m.detailed=true;
+        m.played=b.heroes;m.detailed=true;m.estimatedHeroes=false;
         picks.replaceChildren(matchHeroes(m));
       }
       if(b.map&&b.map!=='未知地图')m.map=b.map;
-      if(b.outcome)m.outcome=({'胜利':'胜','战败':'负','平局':'平'})[b.outcome]||m.outcome;
+      if(b.outcome){
+        m.outcome=({'胜利':'胜','战败':'负','平局':'平'})[b.outcome]||m.outcome;
+        m.estimatedResult=false;m.resultDetailed=true;title();
+      }
       if(activeReport===a.reports[mode])renderGames(a,mode);
       if(!b.teams.some(t=>t.length)){body.append(el('p','该场未返回双方记分板。'));return}
       b.teams.forEach((team,i)=>{

@@ -144,6 +144,11 @@ export function AccountBrowser(p:Props) {
     if(connected)frame.current?.contentWindow?.postMessage({type:'km-theme',dark:p.dark},reportOrigin);
   },[p.dark,connected]);
   useEffect(()=>{
+    if(!connected)return;
+    const last=Object.values(p.buckets).flat().find(a=>a.IsLastProfile&&a.Region==='cn');
+    frame.current?.contentWindow?.postMessage({type:'km-active',name:last?.Username||'',visible:showReports},reportOrigin);
+  },[connected,showReports,p.buckets]);
+  useEffect(()=>{
     if(connected&&showReports){
       const tags=Object.values(p.buckets).flat().filter(a=>a.Region==='cn'&&a.Username?.includes('#')).map(a=>a.Username).slice(0,4);
       frame.current?.contentWindow?.postMessage({type:'km-focus',name:focus.name,serial:focus.serial,tags},reportOrigin);

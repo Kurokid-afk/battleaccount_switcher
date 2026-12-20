@@ -71,7 +71,7 @@
   </div>
   <div id="problem" hidden role="alert"></div>
   <table id="overview" hidden><thead><tr><th>已授权角色</th><th>快速 · 职责</th><th>快速 · 开放</th><th>竞技 · 职责</th><th>竞技 · 开放</th></tr></thead><tbody id="accounts"></tbody></table>
-  <p id="hint" hidden>点击胜负查看对局，点击角色名管理授权。</p>
+  <p id="hint" hidden>点击战绩查看对局。空闲时约每 3 分钟检查一个角色，优先上次使用的账号。</p>
   <details id="manage" hidden><summary>管理本机授权</summary>
     <div id="members"></div>
     <button id="forgetAll" type="button" class="button button-danger">清除全部本机授权</button>
@@ -81,7 +81,8 @@
  <div class="section-heading"><h2 id="heading"></h2><button class="link" id="hideGames">收起</button></div>
  <div id="heroes"></div>
  <div id="toolbarGames" hidden><span id="pageStatus" role="status"></span><button class="link" id="moreHeroes" hidden>继续匹配</button></div><div id="byHero" role="group" aria-label="按英雄筛选已匹配的对局" hidden></div>
- <div id="list"></div>
+  <p id="estimateNote" hidden>“推测”来自同一模式的场次变化，可能只识别出部分英雄。逐局数据返回后优先显示实际记录。</p>
+  <div id="list"></div>
 </section>
 <dialog id="board"><div class="section-heading"><h2 id="matchTitle">单局详情</h2><button class="link" id="dismiss">关闭 ✕</button></div><div id="matchBody"></div></dialog>
 <dialog id="confirm"><h2>移除本机授权</h2><p id="confirmMessage"></p><form method="dialog" class="actions"><button class="button button-secondary" value="no">取消</button><button value="yes" class="button button-danger">确认移除</button></form></dialog>

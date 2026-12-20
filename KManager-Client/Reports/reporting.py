@@ -20,6 +20,13 @@ def icon(url):
 def val(n):
     return round(n) if type(n) in (int,float) and 0<=n<=10**14 else None
 
+def outcome(row):
+    return {"1":"胜","-1":"负","0":"平"}.get(str(row.get("matchRet")),"")
+
+def needs_details(m):
+    return m["mid"] and (not m["played"] or not m["outcome"] or
+                         m.get("estimatedHeroes") or m.get("estimatedResult"))
+
 def hero(key,alt=""):
     obj=catalog["heroes"].get(str(key),{})
     remote=icon((obj.get("icon") or "").strip()) or icon(alt)
@@ -57,11 +64,17 @@ def enrich(matches,rows):
         start=val(raw.get("beginTs"))
         if start and match["ts"] and abs((start*1000 if start<10**11 else start)-match["ts"])>180000: continue
         picked=lineup(raw)
-        if len(picked)>len(match["played"]): match["played"]=picked
-        match["outcome"]={1:"胜",-1:"负",0:"平"}.get(raw.get("matchRet"),match["outcome"])
+        if picked and (match.get("estimatedHeroes") or len(picked)>len(match["played"])):
+            match["played"]=picked
+            match.pop("estimatedHeroes",None)
+        if outcome(raw):
+            match["outcome"]=outcome(raw)
+            match.pop("estimatedResult",None)
         level=catalog["maps"].get(str(raw.get("mapGuid")),{})
         match["map"]=level.get("name") or match.get("map","")
-        updates.append(dict(mid=mid,played=match["played"],outcome=match["outcome"],map=match["map"]))
+        updates.append(dict(mid=mid,played=match["played"],outcome=match["outcome"],map=match["map"],
+                            estimatedHeroes=bool(match.get("estimatedHeroes")),
+                            estimatedResult=bool(match.get("estimatedResult"))))
     return updates
 
 def digest(data,date):
@@ -88,7 +101,7 @@ def digest(data,date):
         when=val(r.get("beginTs")) or 0
         result["matches"].append(dict(mid=mid,ts=when if when>10**11 else when*1000,
              time=date(when,True) or "未知时间",stats=[val(r.get(k)) for k in ("kill","assist","death")],
-             outcome={1:"胜",-1:"负",0:"平"}.get(r.get("matchRet"),""),
+             outcome=outcome(r),
              played=lineup(r),map=catalog["maps"].get(str(r.get("mapGuid")),{}).get("name","")))
     result["matches"].sort(key=lambda r:r["ts"],reverse=True)
     return result
@@ -112,11 +125,11 @@ def board(data,mid,ts):
         group=data.get(key)
         teams.append([player(x) for x in group[:24] if isinstance(x,dict)] if isinstance(group,list) else [])
     used=lineup(data)
-    if not any(teams) and not used: return dict(error="未返回本场英雄与双方记分板。")
+    if not any(teams) and not used and not outcome(data): return dict(error="未返回本场英雄与双方记分板。")
     for key in ("teamBanHeroGuids","enemyBanHeroGuids"):
         bans.append([hero(x)["name"] for x in (data.get(key) or [])[:12]])
     level=catalog["maps"].get(str(data.get("mapGuid")),{})
     return dict(teams=teams,bans=bans,heroes=used,map=level.get("name","未知地图"),
         mode=level.get("mode",""),seconds=val(data.get("gameTimeSec")),
         score=[val(data.get("teamScore")),val(data.get("opponentScore"))],
-        outcome={1:"胜利",-1:"战败",0:"平局"}.get(data.get("matchRet"),""))
+        outcome={"胜":"胜利","负":"战败","平":"平局"}.get(outcome(data),""))

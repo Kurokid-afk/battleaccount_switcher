@@ -222,11 +222,15 @@ async def own_report(key):
     if error: return dict(ok=False,label=error)
     result=summary_data(data)
     result.update(reporting.digest(data,short_date))
+    if isinstance(data,dict) and isinstance(data.get("matches"),list) and len(data["matches"])==len(result["matches"]):
+        result["_counts"]=history.top_counts(data)
     counts=data.get("overview") if isinstance(data,dict) else None
     if isinstance(counts,dict):
         totals=[counts.get(k) for k in ("winSum","lossSum","drawSum")]
         if all(type(n) is int and n>=0 for n in totals) and sum(totals)==counts.get("matchSum"):
             result["totals"]=totals
+            if not any(totals) and data.get("matches") is None:
+                result["_counts"]={}
     user=data.get("user") if isinstance(data,dict) else None
     name=user.get("name") if isinstance(user,dict) else None
     if isinstance(name,str): result["name"]=name.strip()[:60]
@@ -234,11 +238,13 @@ async def own_report(key):
 
 from store import Store
 import reporting
+import history
 AUTH_ROOT=Path(os.environ.get("KM_REPORT_STORAGE") or ROOT/"private")
 
 class Accounts:
     def __init__(self):
         self.vault=Store(AUTH_ROOT)
+        self.history=history.History(AUTH_ROOT)
         self.rows={}
         self.serial=0
         for stored in self.vault.read():
@@ -267,6 +273,8 @@ class Accounts:
         except Exception:
             row["remember"]=before
             raise
+        if not enabled:
+            self.history.forget(row)
 
     def select(self,slot,plugin):
         row=self.rows[slot]
@@ -313,7 +321,7 @@ async def match_page(row,mode,page):
     stamps=[reporting.val(m.get("beginTs")) for m in data if isinstance(m,dict)]
     times=[n*1000 if n<10**11 else n for n in stamps if n]
     earliest=min((m["ts"] for m in matches if m["ts"]),default=0)
-    more=bool(data) and page<40 and any(m["mid"] and not m["played"] for m in matches)
+    more=bool(data) and page<40 and any(reporting.needs_details(m) for m in matches)
     if times and earliest and min(times)<earliest-180000: more=False
     return dict(updates=updates,more=more)
 
@@ -328,7 +336,15 @@ async def details(row,mode,index):
     if err:
         row.pop("viewer",None)
         return dict(error="单局详情"+err)
-    try: return reporting.board(data,match["mid"],match["ts"])
+    try:
+        info=reporting.board(data,match["mid"],match["ts"])
+        if info.get("heroes"):
+            match["played"]=info["heroes"]
+            match.pop("estimatedHeroes",None)
+        if info.get("outcome"):
+            match["outcome"]=reporting.outcome(data)
+            match.pop("estimatedResult",None)
+        return info
     except (ValueError,TypeError,AttributeError):
         return dict(error="返回的对局或格式不匹配，已保留个人数据。")
 
@@ -360,9 +376,11 @@ async def serve():
             elif route in ("forget","clear"):
                 if route=="clear":
                     book.vault.write([],reset=True)
+                    book.history.forget()
                     book.rows.clear()
                 else:
                     if book.rows[key]["remember"]: book.save(key,False)
+                    else: book.history.forget(book.rows[key])
                     del book.rows[key]
                 client.clear_credentials()
                 plugin._dashen_credential=None
@@ -376,19 +394,32 @@ async def serve():
                 mode=body["mode"]
                 if route=="match-page":
                     value=await match_page(row,mode,body["page"])
+                    book.history.confirm(row,mode)
                 elif route=="details":
                     value=await details(row,mode,body["index"])
+                    book.history.confirm(row,mode)
                 else:
-                    value=await own_report(mode)
+                    automatic=body.get("automatic") is True
+                    try:
+                        value=await asyncio.wait_for(own_report(mode),7) if automatic else await own_report(mode)
+                    except TimeoutError:
+                        value=dict(ok=False,label="查询超时")
                     name=value.get("name","")
                     if name and "#" in name:
                         if row["tag"] and name.casefold()!=row["tag"].casefold():
                             row.pop("viewer",None)
                             row["reports"].clear()
+                            book.history.forget(row)
                         row["tag"]=name
                     value["slot"]=key
                     if value.get("matches") is not None:
-                        row["reports"][mode]=value
+                        counts=value.pop("_counts",None)
+                        if counts is not None:
+                            book.history.update(row,mode,value,counts)
+                        if automatic and value==row["reports"].get(mode):
+                            value=dict(slot=key,unchanged=True)
+                        else:
+                            row["reports"][mode]=value
             elif route=="another":
                 selected=slot=None
                 remaining.clear()

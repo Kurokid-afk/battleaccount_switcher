@@ -184,6 +184,9 @@ dialog,#board .section-heading{background:var(--panel)}
 .game .when{text-align:left;color:var(--text)}
 .when small{display:block;margin-top:2px}
 .game .won{color:var(--ok)}.game .lost{color:var(--danger)}
+.game .estimate,.detailPicks .estimate{font-size:10px;font-weight:500;font-style:normal;line-height:1.4;color:var(--primary);white-space:nowrap}
+.game b .estimate{display:block}
+#estimateNote{color:var(--muted);font-size:12px;margin:6px 0 10px}
 .game .played,.pick{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .played .pick,.played .pick span:last-child{color:var(--text);text-align:left}
 .played .pick{display:inline-flex;gap:6px;align-items:center;font-weight:500}

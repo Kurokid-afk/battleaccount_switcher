@@ -1,6 +1,6 @@
 # KManager · 战网账号切换与守望先锋战报
 
-Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.8`。界面截图使用模拟数据。
+Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.9`。界面截图使用模拟数据。
 
 ![账号列表与七日战绩](docs/guard-main.png)
 
@@ -12,6 +12,14 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 4. 战报中心需要单独使用网易大神扫码，首次逐个选择绑定角色。选择记住授权后，可在授权有效期内刷新。可查看近七天快速和竞技战绩。英雄、地图、胜负和记分板取决于接口返回，维护时可能只有部分数据。
 
 ![对局记录示例](docs/guard-matchlist.png)
+
+### 如何识别胜负与英雄
+
+启动和手动「刷新全部」会查询所有已授权角色。战报空闲时，约每 3 分钟检查一个角色的四种模式。优先上次使用的国服账号，每四轮留一轮给其他角色。未匹配到上次使用的账号时轮询全部角色。查看对局、扫码和管理授权时暂停，后台失败后约 10 分钟重试。
+
+程序优先使用逐局记录。缺少逐局字段时，它会按角色和模式对比相邻的七日战报。若明细完整、没有旧局滚出，且只新增一局，可从胜负平的变化和常用前三英雄的出场次数变化推测这一局。多局结果一致时也能推测胜负。推测有单独标记，可能遗漏不在前三的英雄，无法唯一判断的项目留空。英雄胜率不用于推测出场。
+
+勾选记住授权会同时在本机单独加密保存对比记录。取消记住或移除角色会清除对应记录。临时授权仅在当前会话中对比。
 
 请只在可信电脑上管理自己的账号。战网配置、账号备份和战报授权均属于个人数据，请勿上传或分享。记住的战报授权由当前 Windows 用户的 DPAPI 保护。
 
@@ -25,7 +33,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 .\scripts\prepare-reports.ps1
 npm.cmd --prefix KManager-UI ci
 npm.cmd --prefix KManager-UI run build
-dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.8
+dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.9
 ```
 
 运行 `outputs/KManager-Win/KManager.exe`。移动时保留整个目录。GitHub 的 Download ZIP 下载的是源码。
@@ -37,6 +45,7 @@ dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-cont
 ```powershell
 dotnet run --project tests/PolicyChecks/PolicyChecks.csproj
 node --test tests/bridge.test.mjs
+py -3.12 -B tests/report_history.py
 npm.cmd install --prefix work/ui-check --no-save jsdom@26.1.0
 node tests/ui.cjs KManager-UI/out
 ```
