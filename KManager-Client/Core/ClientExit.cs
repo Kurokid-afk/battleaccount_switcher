@@ -68,8 +68,11 @@ internal static class ClientExit
     internal static State Probe(Request request) => Probe(request, null);
 
     // Only expose process IDs after checking the session and install path of every client.
-    internal static State Probe(Request request, HashSet<int>? verified)
+    internal static State Probe(Request request, HashSet<int>? verified) => Probe(request, verified, out _);
+
+    internal static State Probe(Request request, HashSet<int>? verified, out string? verifiedRoot)
     {
+        verifiedRoot = null;
         var processes = Process.GetProcessesByName("Battle.net");
         try
         {
@@ -79,16 +82,22 @@ internal static class ClientExit
             var install = Registry.GetValue(key, "InstallLocation", null) as string;
             var standard = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Battle.net");
             var clients = new List<Process>();
+            string? sharedRoot = null;
             foreach (var p in processes)
             {
                 if (p.HasExited) continue;
                 if (p.SessionId != self.SessionId) return State.Unverified;
                 var image = p.MainModule?.FileName;
-                if (!IsInstalledClient(image, install) && !IsInstalledClient(image, standard))
-                    return State.Unverified;
+                var root = IsInstalledClient(image, install) ? install :
+                    IsInstalledClient(image, standard) ? standard : null;
+                if (root == null) return State.Unverified;
+                if (clients.Count == 0) sharedRoot = root;
+                else if (!string.Equals(sharedRoot, root, StringComparison.OrdinalIgnoreCase))
+                    sharedRoot = null; // No unambiguous launcher for a tray request.
                 clients.Add(p);
             }
             if (clients.Count == 0) return State.Closed;
+            verifiedRoot = sharedRoot;
             if (verified != null)
                 foreach (var p in clients) verified.Add(p.Id);
             if (request == Request.CloseWindow)

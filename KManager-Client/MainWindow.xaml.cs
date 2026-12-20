@@ -463,7 +463,7 @@ namespace KManager
                 SetForegroundWindow(hwnd);
         }
 
-        private void TrayIcon_TrayMouseDoubleClick(object sender, RoutedEventArgs e)
+        private void TrayIcon_Show(object sender, RoutedEventArgs e)
         {
             ShowAndActivate();
         }

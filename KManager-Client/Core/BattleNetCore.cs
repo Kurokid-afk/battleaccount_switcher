@@ -313,7 +313,7 @@ namespace KManager.Core
                 if (reused.Success)
                 {
                     report?.Invoke("opening");
-                    return await ClientWindow.ShowAsync(reused).ConfigureAwait(false);
+                    return await ClientWindow.ShowAsync(reused, wakeTray: TryWakeTray).ConfigureAwait(false);
                 }
                 return reused;
             }
@@ -1450,12 +1450,30 @@ namespace KManager.Core
             };
         }
 
-        private static bool TryLaunchBattleNet()
+        private static long _lastTrayRequest = -10000;
+
+        private static bool TryWakeTray()
+        {
+            // Debounce across clicks, including a retry after a slow activation.
+            var now = Environment.TickCount64;
+            long previous = System.Threading.Interlocked.Read(ref _lastTrayRequest);
+            if (now - previous < 10000 ||
+                System.Threading.Interlocked.CompareExchange(ref _lastTrayRequest, now, previous) != previous)
+                return false;
+            // Resolve the verified running installation, even when a different
+            // Battle.net is still installed in the default location.
+            if (ClientExit.Probe(ClientExit.Request.Check, null, out var root) != ClientExit.State.Running ||
+                root == null) return false;
+            var launcher = Path.Combine(root, "Battle.net Launcher.exe");
+            return TryLaunchBattleNet(File.Exists(launcher) ? launcher : Path.Combine(root, "Battle.net.exe"));
+        }
+
+        private static bool TryLaunchBattleNet(string? verifiedLauncher = null)
         {
             try
             {
-                string exePath = @"C:\Program Files (x86)\Battle.net\Battle.net.exe";
-                if (!File.Exists(exePath))
+                string exePath = verifiedLauncher ?? @"C:\Program Files (x86)\Battle.net\Battle.net.exe";
+                if (verifiedLauncher == null && !File.Exists(exePath))
                 {
                     using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Battle.net"))
                     {
@@ -1473,12 +1491,13 @@ namespace KManager.Core
                     using var started = Process.Start(new ProcessStartInfo
                     {
                         FileName = exePath,
-                        UseShellExecute = true
+                        UseShellExecute = true,
+                        WindowStyle = ProcessWindowStyle.Normal
                     });
                     return started != null;
                 }
             }
-            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or ArgumentException
                 or InvalidOperationException or IOException or UnauthorizedAccessException
                 or System.Security.SecurityException)
             {

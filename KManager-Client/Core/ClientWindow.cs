@@ -6,13 +6,13 @@ namespace KManager.Core;
 // Called only on a user-initiated open. Never restart a running client to activate it.
 internal static class ClientWindow
 {
-    internal enum Status { Waiting, Active, Stop }
+    internal enum Status { Waiting, Tray, Active, Stop }
     internal const int Restore = 9, Show = 5;
     internal static int ShowCommand(bool minimized, bool visible) =>
         minimized ? Restore : visible ? 0 : Show;
 
     internal static async Task<SwitchAccountResult> ShowAsync(SwitchAccountResult result,
-        Func<Status>? attempt = null, Func<int, Task>? delay = null)
+        Func<Status>? attempt = null, Func<int, Task>? delay = null, Func<bool>? wakeTray = null)
     {
         if (!result.Success || result.Error is not ("already_open" or "opened_in_place" or "just_launched"))
             return result;
@@ -20,6 +20,8 @@ internal static class ClientWindow
         delay ??= Task.Delay;
         // A fresh launcher can take a few seconds to construct its main window.
         int limit = result.Error == "already_open" ? 6 : 17;
+        int trayChecks = 0;
+        bool mayWake = result.Error == "already_open" && wakeTray != null;
         for (int n = 0; n < limit; n++)
         {
             if (n > 0) await delay(n < 3 ? 90 : n < 6 ? 200 : 500).ConfigureAwait(false);
@@ -30,6 +32,15 @@ internal static class ClientWindow
                 return result;
             }
             if (status == Status.Stop) break;
+            // A tray-only client can destroy its HWND. Give a hidden window time to
+            // restore first, then ask the installed launcher once to reopen its UI.
+            // Never send this request during a cold start or for a visible window.
+            trayChecks = status == Status.Tray ? trayChecks + 1 : 0;
+            if (mayWake && trayChecks >= 3)
+            {
+                mayWake = false;
+                if (wakeTray!()) limit = n + 11;
+            }
         }
         // Opening and activating are separate. A denied foreground request must never
         // fall through to switching, closing Battle.net or reapplying a saved profile.
@@ -48,6 +59,7 @@ internal static class ClientWindow
 
     internal static Status ActivateVerified(HashSet<int> ids)
     {
+        if (ids.Count == 0) return Status.Waiting;
         nint best = 0;
         long rank = 0;
         EnumWindows((hwnd, _) =>
@@ -62,9 +74,14 @@ internal static class ClientWindow
             if (score > rank) { best = hwnd; rank = score; }
             return true;
         }, 0);
-        if (best == 0) return Status.Waiting;
-
         var active = GetForegroundWindow();
+        int activePid = active == 0 ? 0 : OwnerPid(active);
+        if (active != 0 && activePid != Environment.ProcessId && !ids.Contains(activePid))
+            return Status.Stop;
+        // A usable client process was verified, but a tray-only window may have
+        // no title, no dimensions, or no native window at all.
+        if (best == 0) return Status.Tray;
+
         var target = best;
         if (!IsWindowEnabled(best))
         {
@@ -74,13 +91,14 @@ internal static class ClientWindow
                 target = dialog;
         }
         if (active == target && !IsIconic(best) && IsWindowVisible(best)) return Status.Active;
-        // A delayed startup must not take focus back after the user moves to another app.
-        if (active != 0 && OwnerPid(active) != Environment.ProcessId && !ids.Contains(OwnerPid(active)))
-            return Status.Stop;
         if (!ids.Contains(OwnerPid(best)) || !ids.Contains(OwnerPid(target))) return Status.Waiting;
-        int cmd = ShowCommand(IsIconic(best), IsWindowVisible(best));
+        bool hidden = !IsWindowVisible(best);
+        int cmd = ShowCommand(IsIconic(best), !hidden);
         if (cmd != 0) ShowWindowAsync(best, cmd);
         SetForegroundWindow(target);
+        // ShowWindowAsync is asynchronous. Re-check after the client processes
+        // the request instead of treating a briefly visible frame as success.
+        if (hidden) return Status.Tray;
         return GetForegroundWindow() == target && IsWindowVisible(best) && !IsIconic(best)
             ? Status.Active : Status.Waiting;
     }

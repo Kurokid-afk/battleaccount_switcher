@@ -12,7 +12,8 @@
         <Grid x:Name="Shell">
             <tb:TaskbarIcon x:Name="TrayIcon"
                             ToolTipText="KManager"
-                            TrayMouseDoubleClick="TrayIcon_TrayMouseDoubleClick">
+                            TrayLeftMouseUp="TrayIcon_Show"
+                            TrayMouseDoubleClick="TrayIcon_Show">
                 <tb:TaskbarIcon.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="显示主界面" Click="MenuShow_Click"/>

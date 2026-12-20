@@ -1,8 +1,8 @@
 # KManager · 战网账号切换与守望先锋战报
 
-Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.13`。界面截图使用模拟数据。
+Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.14`。界面截图使用模拟数据。
 
-[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.13/KManager-v2.0.1-local.13-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
+[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.14/KManager-v2.0.1-local.14-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
 
 ![账号列表与七日战绩](docs/guard-main.png)
 
@@ -18,13 +18,13 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 
 顶部切换账号管理和战报中心。左侧可以直接打开上次使用的战网账号。七日概览使用常用英雄头像。切页、弹窗、战绩条和头像支持短动画，并遵循系统减少动画设置。
 
-隐藏或最小化时暂停战报轮询。短时间返回可复用原窗口。持续约 60 秒后，空闲窗口会释放 WebView2 和战报子进程，再次打开时重建界面。临时授权、扫码和未完成的操作可能延迟释放。重新打开会优先加载本机账号，再刷新战报。
+单击或双击 KManager 的托盘图标即可恢复管理窗口。隐藏或最小化时暂停战报轮询。短时间返回可复用原窗口。持续约 60 秒后，空闲窗口会释放 WebView2 和战报子进程，再次打开时重建界面。临时授权、扫码和未完成的操作可能延迟释放。重新打开会优先加载本机账号，再刷新战报。
 
 ## 使用
 
 1. 在战网官方客户端登录自己的账号。保存登录状态前，从托盘菜单退出战网，保留登录状态，然后在 KManager 中添加账号或更新登录状态。
 2. 在账号列表中点击「切换」或双击一行。切换到其他账号时，程序会先尝试正常退出战网。若无法确认已退出，请从托盘手动退出再试。
-3. 标有「上次使用」的账号显示「打开」。如果战网已关闭且本地配置仍在，直接启动战网。如果战网正在运行，尝试将主窗口从后台、最小化或系统托盘恢复到前台，保留当前登录。短时间重复点击不会再次启动客户端。若 Windows 未允许切到前台，可点击托盘中的战网图标。标记依据 KManager 的操作记录，无法验证在外部手动登录的账号。战网登录过期时仍需重新验证。
+3. 标有「上次使用」的账号显示「打开」。如果战网已关闭且本地配置仍在，直接启动战网。如果战网正在运行，尝试将主窗口从后台、最小化或系统托盘恢复到前台，保留当前登录。若战网收进托盘后没有可用的主窗口，KManager 会尝试通过对应的战网启动器唤醒窗口，10 秒内最多请求一次。若战网允许多开，可能会出现额外窗口。若 Windows 未允许切到前台，可点击托盘中的战网图标。标记依据 KManager 的操作记录，无法验证在外部手动登录的账号。战网登录过期时仍需重新验证。
 4. 战报中心需要单独使用网易大神扫码，首次逐个选择绑定角色。选择记住授权后，可在授权有效期内刷新。可查看近七天快速和竞技战绩。英雄、地图、胜负和记分板取决于接口返回，维护时可能只有部分数据。
 
 ![对局记录示例](docs/guard-matchlist.png)
@@ -51,7 +51,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 .\scripts\prepare-reports.ps1
 npm.cmd --prefix KManager-UI ci
 npm.cmd --prefix KManager-UI run build
-dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.13 -p:IncludeSourceRevisionInInformationalVersion=false -p:DebugType=None -p:DebugSymbols=false
+dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.14 -p:IncludeSourceRevisionInInformationalVersion=false -p:DebugType=None -p:DebugSymbols=false
 ```
 
 运行 `outputs/KManager-Win/KManager.exe`。移动时保留整个目录。GitHub 的 Download ZIP 下载的是源码。
