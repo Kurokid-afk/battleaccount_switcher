@@ -310,6 +310,11 @@ namespace KManager.Core
                     targetAccount.LastUsed = DateTime.Now;
                     SaveAccounts(accounts);
                 }
+                if (reused.Success)
+                {
+                    report?.Invoke("opening");
+                    return await ClientWindow.ShowAsync(reused).ConfigureAwait(false);
+                }
                 return reused;
             }
 

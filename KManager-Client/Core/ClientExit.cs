@@ -65,7 +65,10 @@ internal static class ClientExit
             && parts[0].Length > prefix.Length && parts[0][prefix.Length..].All(char.IsAsciiDigit);
     }
 
-    internal static State Probe(Request request)
+    internal static State Probe(Request request) => Probe(request, null);
+
+    // Only expose process IDs after checking the session and install path of every client.
+    internal static State Probe(Request request, HashSet<int>? verified)
     {
         var processes = Process.GetProcessesByName("Battle.net");
         try
@@ -86,6 +89,8 @@ internal static class ClientExit
                 clients.Add(p);
             }
             if (clients.Count == 0) return State.Closed;
+            if (verified != null)
+                foreach (var p in clients) verified.Add(p.Id);
             if (request == Request.CloseWindow)
             {
                 foreach (var p in clients)

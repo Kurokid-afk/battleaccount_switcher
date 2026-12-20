@@ -194,7 +194,9 @@ namespace KManager
                 // Battle.net's window and process can lag behind a successful launch.
                 if (!reapply && _recentLaunch == id && Environment.TickCount64 - _launchTime < 5000)
                 {
-                    _switchTask = Task.FromResult(new Core.SwitchAccountResult { Success = true, Error = "just_launched" });
+                    _switchPhase = "opening";
+                    _switchTask = Task.Run(() => KManager.Core.ClientWindow.ShowAsync(
+                        new Core.SwitchAccountResult { Success = true, Error = "just_launched" }));
                     return true;
                 }
                 _recentLaunch = null;
@@ -205,7 +207,7 @@ namespace KManager
                     {
                         var result = await Core.SwitchAccountDetailedAsync(id, phase => _switchPhase = phase, reapply)
                             .ConfigureAwait(false);
-                        if (result.Success && !result.RequiresManualLaunch && result.Error != "already_open")
+                        if (result.Success && !result.RequiresManualLaunch && result.Error is not ("already_open" or "window_unavailable"))
                         {
                             lock (_switchLock)
                             {

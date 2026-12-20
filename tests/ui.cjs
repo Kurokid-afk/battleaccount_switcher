@@ -102,7 +102,7 @@ async function run(mode) {
       check(switches===1&&reloads===0&&body().includes('直接启动战网'),'A to A when closed');
       phase='already_open';
       current().dispatchEvent(new w.MouseEvent('dblclick',{bubbles:true}));await wait(220);
-      check(switches===2&&reloads===0&&body().includes('已保留当前登录'),'double click A leaves running client alone');
+      check(switches===2&&reloads===0&&body().includes('已打开战网窗口'),'double click A restores the running window');
       const menu=async()=>{current().querySelector('[title="账号操作"]').click();await wait(80);btn('重新切换').click();await wait(90)};
       await menu();
       check(btn('确认重新切换')?.disabled&&body().includes('Example#999'),'explicit reload armed after delay');
@@ -113,6 +113,12 @@ async function run(mode) {
       check(reloads===1&&switches===2,'reload only on explicit confirmation');
       d.querySelector('[data-row="other"] [data-action="switch"]').click();await wait(200);
       check(switches===3&&reloads===1,'A to B keeps one-click switch');
+      phase='window_unavailable';
+      current().querySelector('[data-action="switch"]').click();await wait(220);
+      check(switches===4&&reloads===1&&body().includes('未能将战网窗口切到前台'),'foreground failure never reapplies a profile');
+      phase='already_open';
+      d.querySelector('.quick-launch button.primary').click();await wait(220);
+      check(switches===5&&reloads===1&&body().includes('已打开战网窗口'),'sidebar restores the same window');
     }
     if(mode==='switch'){
       const button=d.querySelector('[data-action="switch"]');

@@ -657,6 +657,7 @@ export default function App() {
         }
         const phases: Record<string, string> = {
           checking: '正在检查战网状态…',
+          opening: '正在打开战网窗口…',
           closing: '正在退出战网…',
           tray: '正在请求托盘中的战网退出…',
           waiting: '战网仍在运行。请右键托盘里的战网图标，选择“退出”，随后会自动继续切换。',
@@ -679,10 +680,15 @@ export default function App() {
       }
       const switchResult = normalizeSwitchAccountResult(result);
 
+      if (switchResult.Success && switchResult.Error === 'window_unavailable') {
+        await loadData();
+        showTopNotice('未能将战网窗口切到前台。请稍候重试，或点击系统托盘里的战网图标。已保留当前登录。', 'warning');
+        return;
+      }
       if (switchResult.Success && ['already_open','just_launched'].includes(switchResult.Error || '')) {
         showTopNotice(switchResult.Error === 'just_launched'
-          ? '刚刚已启动战网，已忽略重复操作。'
-          : '战网已在运行，已保留当前登录。如需重新切换，请右键账号。', 'success');
+          ? '战网正在启动，请稍候。'
+          : '已打开战网窗口，已保留当前登录。', 'success');
         return;
       }
       if (!switchResult.Success) {
@@ -1068,7 +1074,7 @@ export default function App() {
                     </div>
                     <div>
                       <p className={`font-semibold ${isDarkMode ? 'text-white' : 'text-black'}`}>切换账号</p>
-                      <p className="mt-1">上次使用的账号点“打开”或双击即可保留现有登录，战网运行时不会重启。手动换过号导致账号不符时，可右键选“重新切换”。换到其他账号前请先结束游戏和更新。若提示战网仍在运行，请右键托盘图标选择“退出”，等待期间无需再点切换。</p>
+                      <p className="mt-1">点“打开”或双击上次使用的账号，会将战网窗口调到前台。战网运行时保留当前登录，未运行时直接启动。手动换过号导致账号不符时，可右键选“重新切换”。换到其他账号前请先结束游戏和更新。若提示战网仍在运行，请右键托盘图标选择“退出”，等待期间无需再点切换。</p>
                     </div>
                     <div>
                       <p className={`font-semibold ${isDarkMode ? 'text-white' : 'text-black'}`}>管理账号</p>

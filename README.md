@@ -1,8 +1,8 @@
 # KManager · 战网账号切换与守望先锋战报
 
-Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.12`。界面截图使用模拟数据。
+Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.com/kingkideng/KManager/tree/v2.0.1) 修改。当前版本为 `2.0.1-local.13`。界面截图使用模拟数据。
 
-[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.12/KManager-v2.0.1-local.12-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
+[下载 Windows x64 完整绿色版](https://github.com/Kurokid-afk/battleaccount_switcher/releases/download/v2.0.1-local.13/KManager-v2.0.1-local.13-win-x64.zip) · [发布说明](https://github.com/Kurokid-afk/battleaccount_switcher/releases/latest)
 
 ![账号列表与七日战绩](docs/guard-main.png)
 
@@ -24,7 +24,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 
 1. 在战网官方客户端登录自己的账号。保存登录状态前，从托盘菜单退出战网，保留登录状态，然后在 KManager 中添加账号或更新登录状态。
 2. 在账号列表中点击「切换」或双击一行。切换到其他账号时，程序会先尝试正常退出战网。若无法确认已退出，请从托盘手动退出再试。
-3. 标有「上次使用」的账号显示「打开」。如果战网已关闭且本地配置仍在，直接启动战网。如果战网正在运行，保留当前会话。标记依据 KManager 的操作记录，无法验证在外部手动登录的账号。战网登录过期时仍需重新验证。
+3. 标有「上次使用」的账号显示「打开」。如果战网已关闭且本地配置仍在，直接启动战网。如果战网正在运行，尝试将主窗口从后台、最小化或系统托盘恢复到前台，保留当前登录。短时间重复点击不会再次启动客户端。若 Windows 未允许切到前台，可点击托盘中的战网图标。标记依据 KManager 的操作记录，无法验证在外部手动登录的账号。战网登录过期时仍需重新验证。
 4. 战报中心需要单独使用网易大神扫码，首次逐个选择绑定角色。选择记住授权后，可在授权有效期内刷新。可查看近七天快速和竞技战绩。英雄、地图、胜负和记分板取决于接口返回，维护时可能只有部分数据。
 
 ![对局记录示例](docs/guard-matchlist.png)
@@ -51,7 +51,7 @@ Windows x64 桌面工具，基于 [kingkideng/KManager v2.0.1](https://github.co
 .\scripts\prepare-reports.ps1
 npm.cmd --prefix KManager-UI ci
 npm.cmd --prefix KManager-UI run build
-dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.12
+dotnet publish KManager-Client/KManager.csproj -c Release -r win-x64 --self-contained true -o outputs/KManager-Win -p:InformationalVersion=2.0.1-local.13 -p:IncludeSourceRevisionInInformationalVersion=false -p:DebugType=None -p:DebugSymbols=false
 ```
 
 运行 `outputs/KManager-Win/KManager.exe`。移动时保留整个目录。GitHub 的 Download ZIP 下载的是源码。

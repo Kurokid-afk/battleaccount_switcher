@@ -25,3 +25,4 @@ Console.WriteLine($"{cases.Length} path checks passed.");
 IndexTests.Run();
 await ExitTests.Run();
 SwitchGuardTests.Run();
+await ClientWindowTests.Run();
