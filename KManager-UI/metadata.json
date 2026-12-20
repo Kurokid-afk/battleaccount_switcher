@@ -1,0 +1,6 @@
+{
+  "name": "KManager",
+  "description": "Battle.net account manager desktop UI",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

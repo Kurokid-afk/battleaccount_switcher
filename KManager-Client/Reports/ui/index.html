@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>战报中心</title><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.166.net https://ld5picproxy.ds.163.com https://d15f34w2p8l1cc.cloudfront.net https://ld5.res.netease.com https://cc.fp.ps.netease.com https://club-img.dn.netease.com; base-uri 'none'; form-action 'none'">
+    <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./reports.css"></head>
+  <body>
+    <main class="page-shell">
+      <header class="hero">
+        <div class="caption"><h1>战报中心</h1><span id="sessionState" class="badge badge-muted">正在读取</span><span hidden id="statusBadge" class="badge badge-muted"></span></div>
+        <div class="actions" id="accountButtons" hidden>
+      <button id="reloadOwn" class="button button-secondary" type="button">刷新全部</button>
+      <button id="another" class="button button-primary" type="button">＋ 扫码授权</button>
+    </div>
+      </header>
+      <div id="selection" hidden><span id="target"></span><button id="all" class="link">查看全部</button></div>
+      <section id="score" hidden aria-label="近七天战绩汇总">
+        <div><div id="scope"></div><div class="number"><b id="rate"></b><span>%</span></div><div id="record"></div></div>
+        <div id="split"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="qrTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="qrTitle">网易大神授权</h2>
+            <p>通过第三方 Overstats 查询国服战报。用网易大神 App 扫码，逐个选择角色。</p>
+          </div>
+          <button id="startQrButton" class="button button-primary" type="button">获取二维码</button>
+        </div>
+
+        <div class="remember"><label><input id="keep" type="checkbox"> 在这台电脑上记住授权</label><span>使用 Windows 当前用户加密。公用电脑请勿勾选。</span><button type="button" class="link" id="back" hidden>取消添加</button></div><div id="qrStage" class="qr-stage" hidden>
+          <div class="qr-visual">
+            <img id="qrImage" alt="网易大神登录二维码" width="260" height="260" />
+            <div id="qrOverlay" class="qr-overlay" hidden>
+              <strong id="qrOverlayTitle">二维码已失效</strong>
+              <button id="retryQrButton" class="button button-primary" type="button">重新获取</button>
+            </div>
+          </div>
+          <div class="qr-progress">
+            <span id="qrStateBadge" class="badge badge-active">等待扫码</span>
+            <h3 id="qrStateTitle">打开网易大神 App 扫描二维码</h3>
+            <p id="qrStateText">扫码后请在手机上确认登录，本页会自动继续。</p>
+            <p id="qrCountdown" class="countdown"></p>
+            <ol class="flow-list">
+              <li id="flowScan" class="is-current">扫描二维码</li>
+              <li id="flowConfirm">手机确认登录</li>
+              <li id="flowRole">识别战网账号 ID</li>
+              <li id="flowToken">本次授权完成</li>
+            </ol>
+            <button id="cancelQrButton" class="button button-secondary" type="button">取消扫码</button>
+          </div>
+        </div>
+
+        <div id="rolePanel" class="role-panel" hidden>
+          <div>
+            <h3>选择战网账号 ID</h3>
+            <p>检测到多个已绑定账号，请选择要用于战绩查询的战网账号 ID。</p>
+          </div>
+          <div id="roleList" class="role-list" role="radiogroup" aria-label="战网账号 ID"></div>
+          <button id="completeQrButton" class="button button-primary" type="button">使用该角色授权</button>
+        </div>
+
+        
+      </section>
+
+      <section class="panel" id="reports">
+  <div class="section-heading">
+    <h2>近七天战绩</h2><p id="reportNote" role="status">正在读取本机授权…</p>
+  </div>
+  <div id="problem" hidden role="alert"></div>
+  <table id="overview" hidden><thead><tr><th>已授权角色</th><th>快速 · 职责</th><th>快速 · 开放</th><th>竞技 · 职责</th><th>竞技 · 开放</th></tr></thead><tbody id="accounts"></tbody></table>
+  <p id="hint" hidden>点击胜负查看对局，点击角色名管理授权。</p>
+  <details id="manage" hidden><summary>管理本机授权</summary>
+    <div id="members"></div>
+    <button id="forgetAll" type="button" class="button button-danger">清除全部本机授权</button>
+  </details>
+</section>
+<section id="games" class="panel" hidden>
+ <div class="section-heading"><h2 id="heading"></h2><button class="link" id="hideGames">收起</button></div>
+ <div id="heroes"></div>
+ <div id="toolbarGames" hidden><span id="pageStatus" role="status"></span><button class="link" id="moreHeroes" hidden>继续匹配</button></div><div id="byHero" role="group" aria-label="按英雄筛选已匹配的对局" hidden></div>
+ <div id="list"></div>
+</section>
+<dialog id="board"><div class="section-heading"><h2 id="matchTitle">单局详情</h2><button class="link" id="dismiss">关闭 ✕</button></div><div id="matchBody"></div></dialog>
+<dialog id="confirm"><h2>移除本机授权</h2><p id="confirmMessage"></p><form method="dialog" class="actions"><button class="button button-secondary" value="no">取消</button><button value="yes" class="button button-danger">确认移除</button></form></dialog>
+<details class="panel" id="extra"><summary>按战网 ID 查段位和最近对局</summary>
+<div class="serviceNote"><span id="publicNotice" role="status"></span><button id="refreshNotice" type="button">刷新公告</button></div>
+<section id="test">
+  <div class="section-heading">
+    <div><h2>最近 5 场快速和竞技</h2><p>核对战网 ID 后点击查询。结果从新到旧排列。</p></div>
+    <button id="run" type="button" class="button button-primary" disabled>按 ID 查询</button>
+  </div>
+  <table><thead><tr><th>战网 ID</th><th>竞技段位</th><th>快速</th><th>竞技</th><th>结果</th></tr></thead><tbody id="rows"></tbody></table>
+  <div id="summary" role="status">请核对四个战网 ID。</div>
+</section>
+</details>
+
+<section class="panel status-grid" aria-labelledby="statusTitle">
+        <div class="section-heading">
+          <div>
+            <h2 id="statusTitle">当前状态</h2>
+            <p>保存后会立即更新运行中的内置 Overstats，无需重启插件。</p>
+          </div>
+          <button id="refreshButton" class="button button-secondary" type="button">刷新</button>
+        </div>
+        <dl class="details">
+          <div><dt>战网账号 ID</dt><dd id="roleValue">—</dd></div>
+          <div><dt>凭证来源</dt><dd id="sourceValue">—</dd></div>
+          <div><dt>更新时间</dt><dd id="updatedValue">—</dd></div>
+          <div><dt>运行状态</dt><dd id="runtimeValue">—</dd></div>
+        </dl>
+        <div id="legacyWarning" class="notice notice-warning" hidden>
+          旧插件配置中仍存在凭证副本。请迁移或重新保存，插件会尝试清理旧副本。
+        </div>
+        <div id="externalWarning" class="notice notice-warning" hidden>
+          当前关闭了内置 Overstats；这里保存的凭证不会自动同步到外部 Overstats 服务。
+        </div>
+        <div class="actions">
+          <button id="migrateButton" class="button button-secondary" type="button" hidden>迁移现有插件配置</button>
+          <button id="unbindButton" class="button button-danger" type="button">解绑并删除凭证</button>
+        </div>
+        <div id="unbindConfirm" class="confirm-panel" hidden>
+          <div>
+            <strong>确定删除大神凭证吗？</strong>
+            <p>删除后战绩查询将无法使用，重新授权后才能恢复。</p>
+          </div>
+          <div class="actions">
+            <button id="cancelUnbindButton" class="button button-secondary" type="button">取消</button>
+            <button id="confirmUnbindButton" class="button button-danger" type="button">确认删除</button>
+          </div>
+        </div>
+      </section>
+
+      <details class="panel manual-panel">
+        <summary>手动录入战网账号 ID 和 token（备用）</summary>
+        <p>扫码或网易服务暂时不可用时，可继续使用手动获取的凭证。</p>
+        <form id="credentialForm" autocomplete="off">
+          <label>
+            <span>战网账号 ID（role_id）</span>
+            <input id="roleInput" name="role_id" inputmode="numeric" pattern="[0-9]+" maxlength="20" required />
+          </label>
+          <label>
+            <span>大神 token</span>
+            <input id="tokenInput" name="token" type="password" maxlength="4096" required autocomplete="new-password" />
+          </label>
+          <button id="saveButton" class="button button-primary" type="submit">安全保存并应用</button>
+        </form>
+      </details>
+
+      <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script src="./client.js"></script><script src="./vendor/sig/bootstrap.js"></script>
+    <script src="./vendor/sig/046dd0fe4cb367dce119.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

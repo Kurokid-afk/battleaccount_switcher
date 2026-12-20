@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationIcon Condition="$([System.String]::Copy('$(DefineConstants)').Contains('KM_TEST_BUILD'))">app-beta.ico</ApplicationIcon>
+    <Version>2.0.1</Version>
+    <FileVersion>2.0.1.0</FileVersion>
+    <AssemblyVersion>2.0.1.0</AssemblyVersion>
+    <InformationalVersion>2.0.1</InformationalVersion>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <WebRoot Condition="Exists('..\KManager-UI\out\index.html')">..\KManager-UI\out</WebRoot>
+    <WebRoot Condition="'$(WebRoot)' == ''">wwwroot</WebRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3967.48" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="$(WebRoot)\**\*">
+      <Link>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\MicrosoftEdgeWebview2Setup.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="app-beta.ico" Condition="$([System.String]::Copy('$(DefineConstants)').Contains('KM_TEST_BUILD'))">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Reports\*.py;Reports\catalog.json;Reports\ui\index.html;Reports\ui\*.js;Reports\ui\style.css;Reports\ui\reports.css;Reports\ui\vendor\**\*;Reports\ui\heroes\*.png;Reports\Plugin\**\*.py;Reports\Plugin\**\*.wasm;Reports\NOTICE.txt"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\work\stats-test\stage4\python\**\*"
+             Exclude="..\work\stats-test\stage4\python\**\__pycache__\**;..\work\stats-test\stage4\python\bin\**;..\work\stats-test\stage4\python\certifi\tests\**">
+      <Link>Reports\python\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

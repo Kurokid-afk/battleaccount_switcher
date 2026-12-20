@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+  
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .hide-scrollbar {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+}
+
+body {
+  background-color: transparent !important; /* To respect WPF transparent form */
+  overflow: hidden; /* Desktop fixed window container */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, textarea {
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+select {
+  color-scheme: light;
+}
+
+select option {
+  background-color: #ffffff;
+  color: #1d1d1f;
+}
+
+select option:checked {
+  background-color: #e5e5e7;
+  color: #1d1d1f;
+}
+
+.dark select {
+  color-scheme: dark;
+}
+
+.dark select option {
+  background-color: #2c2c2e;
+  color: #f5f5f7;
+}
+
+.dark select option:checked {
+  background-color: #3a3a3c;
+  color: #ffffff;
+}
